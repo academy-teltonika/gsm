@@ -1,0 +1,4 @@
+build
+deps/libserialport
+.cache
+
