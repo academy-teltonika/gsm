@@ -2,28 +2,19 @@ cmake_minimum_required(VERSION 3.10)
 project(gsm C)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_C_STANDARD 11)
+
 set(EXECUTABLE gsm)
 
 file(GLOB SOURCES "src/*.c")
-file(GLOB_RECURSE HEADERS "deps/libserialport/libserialport.h")
+set(HEADERS "deps/libserialport/libserialport.h")
 
-# set(INCLUDE_DIRS "")
-# foreach(header ${HEADERS})
-    # (dir ${header} DIRECTORY)
-    # list(APPEND INCLUDE_DIRS ${dir})
-# endforeach()
-# list(REMOVE_DUPLICATES INCLUDE_DIRS)
+add_executable(${EXECUTABLE} ${SOURCES} ${HEADERS})
+target_include_directories(${EXECUTABLE} PRIVATE "deps/libserialport")
 
-# include_directories(
-  # ${INCLUDE_DIRS}
-  # /usr/local/include/libtuya
-# )
-
-add_executable(${EXECUTABLE} ${SOURCES})
-
-link_directories(./deps/libserialport/.libs)
+set(CMAKE_FIND_ROOT_PATH "${CMAKE_SOURCE_DIR}")
+find_library(LIBSERIALPORT NAMES libserialport.so PATHS "${CMAKE_SOURCE_DIR}/deps/libserialport/.libs" REQUIRED)
 target_link_libraries(${EXECUTABLE} PRIVATE
-    libserialport.a
+    ${LIBSERIALPORT}
 )
 
 target_compile_options(${EXECUTABLE} PRIVATE
