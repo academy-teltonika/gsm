@@ -22,5 +22,5 @@ target_compile_options(${EXECUTABLE} PRIVATE
 )
 
 target_link_options(${EXECUTABLE} PRIVATE
-    $<$<CONFIG:DEBUG>: -fsanitize=address >
+    $<$<CONFIG:DEBUG>: -fsanitize=address -static-libasan -g >
 )
