@@ -5,11 +5,17 @@ set(CMAKE_C_STANDARD 11)
 
 set(EXECUTABLE gsm)
 
-file(GLOB SOURCES "src/*.c")
+file(GLOB SOURCES
+    "${PROJECT_SOURCE_DIR}/src/*.c"
+    "${PROJECT_SOURCE_DIR}/src/commands/*.c"
+)
 set(HEADERS "deps/libserialport/libserialport.h")
+message(STATUS "Source files: ${SOURCES}")
+
 
 add_executable(${EXECUTABLE} ${SOURCES} ${HEADERS})
 target_include_directories(${EXECUTABLE} PRIVATE "deps/libserialport")
+target_include_directories(${EXECUTABLE} PRIVATE "src")
 
 set(CMAKE_FIND_ROOT_PATH "${CMAKE_SOURCE_DIR}")
 find_library(LIBSERIALPORT NAMES libserialport.so PATHS "${CMAKE_SOURCE_DIR}/deps/libserialport/.libs" REQUIRED)

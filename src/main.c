@@ -1,9 +1,12 @@
-#include <libserialport.h>
-#include <stddef.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdbool.h>
+#include <assert.h>
+
+#include <libserialport.h>
+
+#include "command.h"
 
 enum sp_return init_port(struct sp_port *port) {
   enum sp_return result = SP_OK;
@@ -30,76 +33,6 @@ enum sp_return init_port(struct sp_port *port) {
   return result;
 }
 
-enum at_command_type {
-  CMD_AT,
-  CMD_ATI,
-  CMD_ATE,
-  CMD_ATpCOPS,
-  CMD_ATpQNWINFO,
-  CMD_ATpQSIMSTAT,
-  CMD_ATpQINISTAT,
-  CMD_ATpQENG,
-  CMD_ATpCGDCONT,
-  _CMD_COUNT,
-};
-
-const char *at_command_type_strings[_CMD_COUNT] = {
-  [CMD_AT] = "AT",
-  [CMD_ATpQNWINFO] = "AT+QNWINFO",
-};
-
-enum at_cmd_exec_type {
-  AT_CMD_TEST,
-  AT_CMD_READ,
-  AT_CMD_WRITE,
-  AT_CMD_EXEC
-};
-
-struct at_command {
-  enum at_command_type command_type;
-  enum at_cmd_exec_type exec_type;
-};
-
-enum at_cmd_parameter_type {
-  STRING,
-  NUMERIC,
-  LIST,
-};
-
-struct at_cmd_parameter {
-  char *name;
-  enum at_cmd_parameter_type type;
-  struct at_cmd_parameter *param_table;
-};
-
-struct at_cmd_parameter_value {
-  struct at_cmd_parameter *parameter_type;
-  union {
-    int integer_val;
-    char *string_val;
-    struct at_command_parameter_value *list_val;
-  };
-};
-
-const struct at_cmd_parameter cmd_AT_param_table[] = {
-  {}
-};
-
-const struct at_cmd_parameter cmd_ATpQNWINFO_EXEC_param_table[] = {
-  {.name = "Act", .type = STRING},
-  {.name = "oper", .type = STRING},
-  {.name = "band", .type = STRING},
-  {.name = "channel", .type = NUMERIC},
-  {}
-};
-
-const struct at_cmd_parameter* cmd_ATpQNWINFO_param_table_links[4] = {
-  [AT_CMD_EXEC] = cmd_ATpQNWINFO_EXEC_param_table,
-};
-
-const struct at_cmd_parameter** at_cmd_table[_CMD_COUNT] = {
-  [CMD_ATpQNWINFO] = cmd_ATpQNWINFO_param_table_links
-};
 
 enum at_cmd_result_type {
   AT_RESULT_OK,
@@ -108,42 +41,106 @@ enum at_cmd_result_type {
 
 struct at_command_result {
   enum at_cmd_result_type result;
-  struct at_cmd_parameter_value *parsed_params;
+  struct at_cmd_parameter_value *values;
 };
 
 int format_at_command(char **buf, int *buf_len, struct at_command *command) {
   char format_buf[1024];
-  const char* at_command_string = at_command_type_strings[command->command_type];
+  const char *at_command_string =
+      at_command_strings[command->command_type];
   switch (command->exec_type) {
-    case AT_CMD_TEST:
-      snprintf(format_buf, sizeof(format_buf), "%s=?", at_command_string);
-      break;
-    case AT_CMD_READ: 
-      snprintf(format_buf, sizeof(format_buf), "%s?", at_command_string);
-      break;
-    case AT_CMD_WRITE:
-      // TODO write.
-      snprintf(format_buf, sizeof(format_buf), "%s=%s", at_command_string, "TODO: Not implemented!");
-      break;
-    case AT_CMD_EXEC:
-      snprintf(format_buf, sizeof(format_buf), "%s", at_command_string);
-      break;
+  case AT_CMD_TEST:
+    snprintf(format_buf, sizeof(format_buf), "%s=?", at_command_string);
+    break;
+  case AT_CMD_READ:
+    snprintf(format_buf, sizeof(format_buf), "%s?", at_command_string);
+    break;
+  case AT_CMD_WRITE:
+    // TODO write.
+    snprintf(format_buf, sizeof(format_buf), "%s=%s", at_command_string,
+             "TODO: Not implemented!");
+    break;
+  case AT_CMD_EXEC:
+    snprintf(format_buf, sizeof(format_buf), "%s", at_command_string);
+    break;
   }
 
   int ret_buf_len;
-  ret_buf_len = strlen(format_buf) + 1; 
-  char* ret_buf = malloc(ret_buf_len);
+  ret_buf_len = strlen(format_buf) + 1;
+  char *ret_buf = malloc(ret_buf_len);
   if (ret_buf == NULL) {
     return true;
   }
-  // Safe, buf's size is determined by null terminator from format_buf, which is always null terminated.
+  // Safe, buf's size is determined by null terminator from format_buf, which is
+  // always null terminated.
   strcpy(ret_buf, format_buf);
   ret_buf[ret_buf_len - 1] = '\r';
 
   *buf = ret_buf;
   *buf_len = ret_buf_len;
 
-  return false;  
+  return false;
+}
+
+struct at_cmd_parameter_value *
+parse_at_cmd_param(const struct at_cmd_parameter *param) {
+  struct at_cmd_parameter_value *value =
+      malloc(sizeof(struct at_cmd_parameter_value));
+
+  char *token_start;
+  char *token_end = NULL;
+  switch (param->type) {
+  case END:
+    assert(false); // You've screwed up.
+  case NUMERIC:
+    token_start = strtok(NULL, ",\n\r");
+    value->numeric_val = strtol(token_start, &token_end, 10);
+    if (token_start == token_end) {
+      goto err;
+    }
+    printf("I=%i\n", value->numeric_val); 
+    break;
+  case STRING:
+    value->string_val = strtok(NULL, ",\"\n\r");
+    if (value->string_val == NULL) {
+      goto err;
+    }
+    printf("S=%s\n", value->string_val); 
+    break;
+  case LIST:
+    // TODO Unimplemented.
+    break;
+  }
+
+  value->parameter_type = param;
+  return value;
+
+err:
+  free(value);
+  return NULL;
+}
+
+void parse_at_cmd(struct at_command_result *result,
+                  const struct at_command *command,
+                  char *command_output_string) {
+  const struct at_cmd_parameter *current_param =
+      at_cmd_table[command->command_type][command->exec_type];
+  size_t param_count = 0;
+  struct at_cmd_parameter_value *tmp_param_buf[32] = {};
+
+  if (strchr(command_output_string, '+') != NULL) {
+    strtok(command_output_string, " ");
+  } else {
+    strtok(command_output_string, "\n\r");
+  }
+
+  while (current_param->type != END) {
+    struct at_cmd_parameter_value *value;
+    if ((value = parse_at_cmd_param(current_param)) != NULL) {
+      tmp_param_buf[param_count++] = value;
+    }
+    current_param++;
+  }
 }
 
 int serial_send_at_command(struct sp_port *port, struct at_command *command) {
@@ -154,8 +151,8 @@ int serial_send_at_command(struct sp_port *port, struct at_command *command) {
     return true;
   }
 
-  printf("%i %s\n",command_buf_len, command_buf);
-  
+  printf("%i %s\n", command_buf_len, command_buf);
+
   int result = sp_blocking_write(port, command_buf, command_buf_len, 1000);
 
   free(command_buf);
@@ -170,6 +167,9 @@ bool serial_read_at_command(struct sp_port *port, struct at_command *command) {
   buf[sizeof(buf) - 1] = '\0';
   printf("%s\n", buf);
   printf("Done\n");
+
+  struct at_command_result result;
+  parse_at_cmd(&result, command, buf);
 
   return true;
 }
@@ -197,7 +197,8 @@ int main(int argc, char *argv[]) {
   }
   printf("Port Ok!\n");
 
-  struct at_command command = {.command_type = CMD_ATpQNWINFO, .exec_type = AT_CMD_EXEC};
+  struct at_command command = {.command_type = CMD_ATpCOPS,
+                               .exec_type = AT_CMD_READ};
   execute_command(port, &command);
 
   sp_close(port);
