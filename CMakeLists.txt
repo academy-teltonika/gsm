@@ -8,10 +8,9 @@ set(EXECUTABLE gsm)
 file(GLOB SOURCES
     "${PROJECT_SOURCE_DIR}/src/*.c"
     "${PROJECT_SOURCE_DIR}/src/commands/*.c"
+    "${PROJECT_SOURCE_DIR}/src/utils/*.c"
 )
 set(HEADERS "deps/libserialport/libserialport.h")
-message(STATUS "Source files: ${SOURCES}")
-
 
 add_executable(${EXECUTABLE} ${SOURCES} ${HEADERS})
 target_include_directories(${EXECUTABLE} PRIVATE "deps/libserialport")
