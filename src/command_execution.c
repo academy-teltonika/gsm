@@ -51,7 +51,6 @@ int split_command_payload(struct command_payload *payload, char *data) {
       printf("Too many lines");
       return 1;
     }
-    printf("Line=%s\n", line);
     payload->lines.arr[payload->lines.len] = line;
     payload->lines.len++;
     line = strtok(NULL, "\r\n");
@@ -74,7 +73,9 @@ int parse_command(const struct command *command, struct command_result *result, 
   result->exec_type = command->exec_type;
   result->args = command->args;
 
-  // command->parse_response(command, result, &payload);
+  printf("Before parse\n");
+  command->parse_response(command, result, &payload);
+  printf("After parse\n");
 
   command_payload_free(&payload);
 
@@ -100,10 +101,10 @@ int serial_read_at_command(struct sp_port *port, const struct command *command, 
 
   sp_blocking_read(port, buf, sizeof(buf), 1000);
   buf[sizeof(buf) - 1] = '\0';
-  printf("Response=[%s]\n", buf);
-  printf("\n***\nDone\n");
 
   parse_command(command, result, buf);
+
+  printf("\n***\nDone\n");
 
   return 0;
 }

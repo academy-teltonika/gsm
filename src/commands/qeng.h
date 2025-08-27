@@ -14,6 +14,7 @@ struct at_cmd_qeng_response {
     // Write "servingcell" - LTE.
     struct {
       char *state;
+      char *mode;
       char *is_tdd;
       int mcc;
       int mnc;
@@ -30,7 +31,7 @@ struct at_cmd_qeng_response {
       int sinr;
       int srxlev;
     };
-    // TODO: WCD0MA.
+    // TODO: WCDMA.
   };
 };
 
@@ -39,3 +40,5 @@ void parse_at_cmd_qeng(const struct command *command,
                        struct command_payload *payload);
 
 char *format_args_at_cmd_qeng(const void *args, bool *autofree);
+
+void debug_print(struct at_cmd_qeng_response *response);

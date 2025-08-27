@@ -21,26 +21,28 @@ int main(int argc, char *argv[]) {
   }
   printf("Port Ok!\n");
 
-
-  // struct at_cmd_qeng_args args = {.cell_type = "\"servingcell\""};
-  // struct command command = {
-  //     .cmd = AT_CMD_ATI,
-  //     .exec_type = CMD_EXEC_TYPE_TEST,
-  //     .parse_response = parse_at_cmd_qeng,
-  //     .args = &args,
-  //     .format_args = format_args_at_cmd_qeng,
-  // };
-  struct command command = {
-      .cmd = AT_CMD_ATI,
-      .exec_type = CMD_EXEC_TYPE_EXEC,
+  struct at_cmd_qeng_response response_qeng = {};
+  struct command_result result_qeng = {.response = &response_qeng};
+  struct at_cmd_qeng_args args = {.cell_type = "\"servingcell\""};
+  struct command command_qeng = {
+      .cmd = AT_CMD_ATpQENG,
+      .exec_type = CMD_EXEC_TYPE_WRITE,
       .parse_response = parse_at_cmd_qeng,
+      .args = &args,
+      .format_args = format_args_at_cmd_qeng,
   };
+  serial_execute_command(port, &command_qeng, &result_qeng);
+  debug_print(result_qeng.response);
 
-  struct command_result result;
+  // struct command command_ati = {
+  //     .cmd = AT_CMD_ATI,
+  //     .exec_type = CMD_EXEC_TYPE_EXEC,
+  // };
+  // struct command_result result_ati;
+  // serial_execute_command(port, &command_ati, &result_ati);
+
+
   
-
-  serial_execute_command(port, &command, &result);
-  // struct at_cmd_qeng_response *resp = result.response;
 
   sp_close(port);
   sp_free_port(port);
