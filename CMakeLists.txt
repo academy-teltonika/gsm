@@ -15,6 +15,7 @@ set(HEADERS "deps/libserialport/libserialport.h")
 add_executable(${EXECUTABLE} ${SOURCES} ${HEADERS})
 target_include_directories(${EXECUTABLE} PRIVATE "deps/libserialport")
 target_include_directories(${EXECUTABLE} PRIVATE "src")
+target_compile_definitions(${EXECUTABLE} PRIVATE PARSER_DEBUG)
 
 set(CMAKE_FIND_ROOT_PATH "${CMAKE_SOURCE_DIR}")
 find_library(LIBSERIALPORT NAMES libserialport.so PATHS "${CMAKE_SOURCE_DIR}/deps/libserialport/.libs" REQUIRED)

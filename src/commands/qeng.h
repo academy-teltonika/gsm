@@ -1,10 +1,12 @@
+#pragma once
+
 #include "command.h"
 
-struct at_cmd_qeng_args {
+struct at_cmd_args_qeng {
   char *cell_type;
 };
 
-struct at_cmd_qeng_response {
+struct at_cmd_response_qeng {
   union {
     // Test.
     struct {
@@ -35,10 +37,9 @@ struct at_cmd_qeng_response {
   };
 };
 
-void parse_at_cmd_qeng(const struct command *command,
+void parse_at_cmd_qeng(const struct command_request *command,
                        struct command_result *result,
                        struct command_payload *payload);
-
 char *format_args_at_cmd_qeng(const void *args, bool *autofree);
 
-void debug_print(struct at_cmd_qeng_response *response);
+// void debug_print(struct at_cmd_response_qeng *response);

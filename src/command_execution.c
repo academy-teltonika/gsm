@@ -8,10 +8,10 @@
 #include "parsing.h"
 
 int format_at_command(char *command_buf, size_t command_buf_len, size_t *command_len,
-                      struct command *command) {
+                      struct command_request *command) {
 
   const char *at_command_string =
-      at_command_strings[command->cmd];
+      g_at_command_strings[command->cmd];
   // TODO: Move args formatting onto the stack.
   char *args;
   bool autofree_args = false;
@@ -33,7 +33,7 @@ int format_at_command(char *command_buf, size_t command_buf_len, size_t *command
       free(args);
     }
     break;
-  case CMD_EXEC_TYPE_EXEC:
+  case CMD_EXEC_TYPE_EXECUTE:
     snprintf(command_buf, command_buf_len, "%s", at_command_string);
     break;
   }
@@ -59,7 +59,7 @@ int split_command_payload(struct command_payload *payload, char *data) {
   return 0;
 }
 
-int parse_command(const struct command *command, struct command_result *result, char* data) {
+int parse_command(const struct command_request *command, struct command_result *result, char* data) {
   struct command_payload payload;
   command_payload_reserve(&payload, 256); // TODO: Assign size based on command type.
   split_command_payload(&payload, data);
@@ -73,16 +73,14 @@ int parse_command(const struct command *command, struct command_result *result, 
   result->exec_type = command->exec_type;
   result->args = command->args;
 
-  printf("Before parse\n");
   command->parse_response(command, result, &payload);
-  printf("After parse\n");
 
   command_payload_free(&payload);
 
   return 0;
 }
 
-int serial_send_at_command(struct sp_port *port, struct command *command) {
+int serial_send_at_command(struct sp_port *port, struct command_request *command) {
   char command_buf[1024];
   size_t command_len;
   if (format_at_command(command_buf, sizeof(command_buf), &command_len,
@@ -96,7 +94,7 @@ int serial_send_at_command(struct sp_port *port, struct command *command) {
   return 0;
 }
 
-int serial_read_at_command(struct sp_port *port, const struct command *command, struct command_result *result) {
+int serial_read_at_command(struct sp_port *port, const struct command_request *command, struct command_result *result) {
   char buf[2000] = {};
 
   sp_blocking_read(port, buf, sizeof(buf), 1000);
@@ -109,7 +107,7 @@ int serial_read_at_command(struct sp_port *port, const struct command *command, 
   return 0;
 }
 
-int serial_execute_command(struct sp_port *port, struct command *command, struct command_result *result) {
+int serial_execute_command(struct sp_port *port, struct command_request *command, struct command_result *result) {
   serial_send_at_command(port, command);
   serial_read_at_command(port, command, result);
   return 0;

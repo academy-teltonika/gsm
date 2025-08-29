@@ -1,47 +1,94 @@
 #pragma once
 
 #include <stdbool.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "utils/containers.h"
 
+#ifdef PARSER_DEBUG
+#include <assert.h>
+#include <stdio.h>
+#endif
+
+#ifndef PARSER_DEBUG
 #define REQUIRED(parse_fn)                                                     \
-  {                                                                            \
-    enum ParseResult res = parse_fn;                                           \
-    if (res != PARSE_RESULT_FOUND) {                                           \
-      printf("Error while parsing REQUIRED field: %s\n",                       \
-             ParseResult_debug_messages[res]);                                 \
-      assert(false);                                                           \
-    };                                                                         \
+  g_parse_result = parse_fn;                                                   \
+  if (g_parse_result != PARSE_RESULT_FOUND) {                                  \
+    break;                                                                     \
   }
-#define OPTIONAL(parse_fn)                                                     \
-  {                                                                            \
-    enum ParseResult res = parse_fn;                                           \
-    if (res != PARSE_RESULT_FOUND && res != PARSE_RESULT_END_OF_LINE) {        \
-      printf("Error while parsing OPTIONAL field: %s\n",                       \
-             ParseResult_debug_messages[_parse_result]);                       \
-      assert(false);                                                           \
-    };                                                                         \
+#else
+#define REQUIRED(parse_fn)                                                     \
+  g_parse_result = parse_fn;                                                   \
+  if (g_parse_result != PARSE_RESULT_FOUND) {                                  \
+    printf("Error while parsing REQUIRED field: %s\n",                         \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
   }
-#define BEGIN(line)                                                            \
-  {                                                                            \
-    enum ParseResult res = parse_begin(line);                                  \
-    if (res != PARSE_RESULT_PARSER_READY) {                                    \
-      printf("Error while beginning line parse: %s\n",                         \
-             ParseResult_debug_messages[res]);                                 \
-      assert(false);                                                           \
-    };                                                                         \
-  }
-#define FINISH()                                                               \
-  {                                                                            \
-    enum ParseResult res = parse_finish();                                     \
-    if (res != PARSE_RESULT_PARSER_FINISHED) {                                 \
-      printf("Error at end of line parse: %s\n",                               \
-             ParseResult_debug_messages[res]);                                 \
-      assert(false);                                                           \
-    };                                                                         \
-  }
+#endif
 
-extern const char *ParseResult_debug_messages[];
+#ifndef PARSER_DEBUG
+#define OPTIONAL(parse_fn)                                                     \
+  g_parse_result = parse_fn;                                                   \
+  if (g_parse_result != PARSE_RESULT_FOUND &&                                  \
+      g_parse_result != PARSE_RESULT_END_OF_LINE) {                            \
+    break;                                                                     \
+  }
+#else
+#define OPTIONAL(parse_fn)                                                     \
+  g_parse_result = parse_fn;                                                   \
+  if (g_parse_result != PARSE_RESULT_FOUND &&                                  \
+      g_parse_result != PARSE_RESULT_END_OF_LINE) {                            \
+    printf("Error while parsing OPTIONAL field: %s\n",                         \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
+  }
+#endif
+
+#ifndef PARSER_DEBUG
+#define BEGIN(line)                                                            \
+  g_parse_result = parse_begin(line);                                          \
+  if (g_parse_result != PARSE_RESULT_PARSER_READY) {                           \
+    break;                                                                     \
+  }
+#else
+#define BEGIN(line)                                                            \
+  g_parse_result = parse_begin(line);                                          \
+  if (g_parse_result != PARSE_RESULT_PARSER_READY) {                           \
+    printf("Error starting line parse: %s\n",                                  \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
+  }
+#endif
+
+#ifndef PARSER_DEBUG
+#define FINISH()                                                               \
+  g_parse_result = parse_finish();                                             \
+  if (g_parse_result != PARSE_RESULT_PARSER_FINISHED) {                        \
+    break;                                                                     \
+  }
+#else
+#define FINISH()                                                               \
+  g_parse_result = parse_finish();                                             \
+  if (g_parse_result != PARSE_RESULT_PARSER_FINISHED) {                        \
+    printf("Error finishing line parse: %s\n",                                 \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
+  }
+#endif
+
+#define ALLOC_RESPONSE(result, struct_response, free_fn)                       \
+  if ((response = calloc(1, sizeof(struct_response))) == NULL) {               \
+    g_parse_result = PARSE_RESULT_OUT_OF_MEMORY;                               \
+    break;                                                                     \
+  }                                                                            \
+  result->free_response = free_fn;
+
+extern const char *ParseResult_messages[];
+extern enum ParseResult g_parse_result;
 
 enum ParseResult {
+  PARSE_RESULT_OK,
   PARSE_RESULT_FOUND,
   PARSE_RESULT_FAILED_TO_PARSE_INT,
   PARSE_RESULT_END_OF_LINE,
@@ -63,4 +110,9 @@ enum ParseResult skip_int();
 enum ParseResult get_string(char **value);
 enum ParseResult get_int(int *value);
 enum ParseResult get_int_hex(int *value);
+enum ParseResult get_optional_int(struct optional_int *value);
+enum ParseResult get_optional_int_hex(struct optional_int *value);
 
+void free_response_simple(void **response);
+
+size_t get_token_count(const char *str);

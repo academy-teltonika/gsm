@@ -1,4 +1,7 @@
 #include "parsing.h"
+#include "utils/containers.h"
+#include <assert.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,15 +11,15 @@
 #define STRING_TOKEN_DELIMITERS ",\"\r\n"
 #define INT_TOKEN_DELIMITERS ",\r\n"
 
-#define PARSER_DEBUG
-
 char *g_parser_state = NULL;
+enum ParseResult g_parse_result;
 
-const char *ParseResult_debug_messages[] = {
+const char *ParseResult_messages[] = {
+    [PARSE_RESULT_OK] = "ok",
     [PARSE_RESULT_FOUND] = "field found",
     [PARSE_RESULT_FAILED_TO_PARSE_INT] = "failed to parse int",
     [PARSE_RESULT_END_OF_LINE] = "unexpected end of line",
-    [PARSE_RESULT_VALUE_NOT_SET] = "pointer to field value not set",
+    [PARSE_RESULT_VALUE_NOT_SET] = "pointer to field value is NULL",
     [PARSE_RESULT_OUT_OF_MEMORY] = "out of memory",
     [PARSE_RESULT_FIELD_TOO_LONG] = "field too long",
     [PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE] =
@@ -57,6 +60,7 @@ enum ParseResult parse_finish() {
   return ret;
 }
 
+// TODO: Test empty string tokens.
 enum ParseResult get_string(char **value) {
   if (value == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
@@ -68,11 +72,10 @@ enum ParseResult get_string(char **value) {
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
-  // TODO: Test if this is sufficient for detecting a string not
-  // found (this check might be unnecessary).
   size_t token_len = strnlen(token_start, PARSING_MAX_FIELD_LEN);
-  if (token_len == 0) {
-    return PARSE_RESULT_FAILED_TO_PARSE_INT;
+  // TODO: verify field too long.
+  if (token_len == PARSING_MAX_FIELD_LEN - 1) {
+    return PARSE_RESULT_FIELD_TOO_LONG;
   }
   *value = calloc(token_len + 1, sizeof(char));
   if (*value == NULL) {
@@ -112,6 +115,18 @@ enum ParseResult get_int_hex(int *value) {
   return get_int_base(value, 16);
 }
 
+enum ParseResult get_optional_int(struct optional_int *value) {
+  enum ParseResult result = get_int(&value->val);
+  value->set = result == PARSE_RESULT_FOUND;
+  return result;
+}
+
+enum ParseResult get_optional_int_hex(struct optional_int *value) {
+  enum ParseResult result = get_int_hex(&value->val);
+  value->set = result == PARSE_RESULT_FOUND;
+  return result;
+}
+
 enum ParseResult skip_string() {
   char *token = strtok_r(NULL, STRING_TOKEN_DELIMITERS, &g_parser_state);
 #ifdef PARSER_DEBUG
@@ -134,4 +149,21 @@ enum ParseResult skip_int() {
   }
 
   return PARSE_RESULT_FOUND;
+}
+
+void free_response_simple(void **response) { free(*response); }
+
+size_t get_token_count(const char *str) {
+  size_t token_count = 0;
+
+  char *token_start;
+  while (true) {
+    token_start = strpbrk(str, ",:");
+    if (token_start == NULL) {
+      break;
+    }
+    token_count++;
+  }
+
+  return token_count;
 }
