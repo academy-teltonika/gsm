@@ -30,24 +30,19 @@ struct command_payload {
 };
 
 enum field_type {
-  FIELD_TYPE_STRING,
-  FIELD_TYPE_INTEGER,
-  FIELD_TYPE_LIST,
   FIELD_TYPE_NULL,
+  FIELD_TYPE_INTEGER,
+  FIELD_TYPE_STRING,
 };
 
 struct field {
-  char *name;
+  const char *name;
   enum field_type type;
+  bool is_set;
   union {
     char *value_string;
     int value_int;
-    struct field *value_list;
   };
-};
-
-struct command_response {
-  struct field *fields;
 };
 
 struct command_result {
@@ -56,7 +51,7 @@ struct command_result {
   enum cmd_exec_type exec_type;
   void *args;
   void *response;
-  void (*free_response)(void **);
+  void (*free_response)(struct command_result *);
 };
 
 struct command_request {
@@ -78,3 +73,5 @@ int command_request_result_init(struct command_request *request,
                                 enum at_cmd command,
                                 enum cmd_exec_type exec_type, void *args);
 void command_result_free(struct command_result *result);
+
+void field_free(struct field *field);

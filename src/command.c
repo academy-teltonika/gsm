@@ -54,10 +54,24 @@ int command_request_result_init(struct command_request *request,
 }
 
 void command_result_free(struct command_result *result) {
-  if (result->free_response != NULL) {
+  printf("%p,%p\n", result->response, result->free_response);
+  if (result->response != NULL) {
+    if (result->free_response != NULL) {
 #ifdef PARSER_DEBUG
-    printf("Freeing command response\n");
+      printf("Freeing command response internal allocations\n");
 #endif
-        result->free_response(&result->response);
+      result->free_response(result);
+    }
+
+#ifdef PARSER_DEBUG
+    printf("Freeing command response external allocation\n");
+#endif
+    free(result->response);
+  }
+}
+
+void field_free(struct field *field) {
+  if (field->type == FIELD_TYPE_STRING && field->value_string != NULL) {
+    free(field->value_string);
   }
 }

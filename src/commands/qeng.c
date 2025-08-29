@@ -1,11 +1,17 @@
 #include "commands/qeng.h"
+#include "command.h"
 #include "parsing.h"
+
+static void free_response(struct command_result *result) {
+  struct at_cmd_response_qeng *response = result->response;
+  field_free(&response->state);
+  field_free(&response->is_tdd);
+}
 
 void parse_at_cmd_qeng(const struct command_request *command,
                        struct command_result *result,
                        struct command_payload *payload) {
   struct at_cmd_args_qeng *args = command->args;
-  struct at_cmd_response_qeng *response = result->response;
 
   switch (command->exec_type) {
   case CMD_EXEC_TYPE_TEST:
@@ -14,28 +20,29 @@ void parse_at_cmd_qeng(const struct command_request *command,
   case CMD_EXEC_TYPE_WRITE:
     // LTE
     if (strcmp(args->cell_type, "\"servingcell\"") == 0) {
-      ALLOC_RESPONSE(result, struct at_cmd_response_qeng, free_response_simple);
+      ALLOC_RESPONSE(result, struct at_cmd_response_qeng, free_response);
+      struct at_cmd_response_qeng *response = result->response;
       BEGIN(payload->lines.arr[0]);
       REQUIRED(skip_string()); // +QENG
       REQUIRED(skip_string()); // "Servingcell"
-      REQUIRED(get_string(&response->state));
+      REQUIRED(STR(response, state));
       // TODO: Check if LTE or WCDMA;
       REQUIRED(skip_string()); // "LTE" or "WCDMA"
-      REQUIRED(get_string(&response->is_tdd));
-      REQUIRED(get_int(&response->mcc));
-      REQUIRED(get_int(&response->mnc));
-      REQUIRED(get_int_hex(&response->cellid));
-      REQUIRED(get_int(&response->pcid));
-      REQUIRED(get_int(&response->earfcn));
-      REQUIRED(get_int(&response->freq_band_ind));
-      REQUIRED(get_int(&response->ul_bandwidth));
-      REQUIRED(get_int(&response->dl_bandwidth));
-      REQUIRED(get_int(&response->tac));
-      REQUIRED(get_int(&response->rsrp));
-      REQUIRED(get_int(&response->rsrq));
-      REQUIRED(get_int(&response->rssi));
-      REQUIRED(get_int(&response->sinr));
-      REQUIRED(get_int(&response->srxlev));
+      REQUIRED(STR(response, is_tdd));
+      REQUIRED(INT(response, mcc));
+      REQUIRED(INT(response, mnc));
+      REQUIRED(INT_HEX(response, cellid));
+      REQUIRED(INT(response, pcid));
+      REQUIRED(INT(response, earfcn));
+      REQUIRED(INT(response, freq_band_ind));
+      REQUIRED(INT(response, ul_bandwidth));
+      REQUIRED(INT(response, dl_bandwidth));
+      REQUIRED(INT(response, tac));
+      REQUIRED(INT(response, rsrp));
+      REQUIRED(INT(response, rsrq));
+      REQUIRED(INT(response, rssi));
+      REQUIRED(INT(response, sinr));
+      REQUIRED(INT(response, srxlev));
       // TODO: There are extra fields returned from the modem for some reason.
       // Was I not using the correct datasheet?
       REQUIRED(skip_int());

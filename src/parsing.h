@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "utils/containers.h"
+#include "command.h"
 
 #ifdef PARSER_DEBUG
 #include <assert.h>
@@ -78,11 +79,18 @@
 #endif
 
 #define ALLOC_RESPONSE(result, struct_response, free_fn)                       \
-  if ((response = calloc(1, sizeof(struct_response))) == NULL) {               \
+  result->response = calloc(1, sizeof(struct_response));                       \
+  if (result->response == NULL) {                                              \
     g_parse_result = PARSE_RESULT_OUT_OF_MEMORY;                               \
     break;                                                                     \
   }                                                                            \
   result->free_response = free_fn;
+
+#define STR(response, field_name)                                              \
+  get_string(&response->field_name, "field_name")
+#define INT(response, field_name) get_int(&response->field_name, "field_name")
+#define INT_HEX(response, field_name)                                          \
+  get_int_hex(&response->field_name, "field_name")
 
 extern const char *ParseResult_messages[];
 extern enum ParseResult g_parse_result;
@@ -92,7 +100,7 @@ enum ParseResult {
   PARSE_RESULT_FOUND,
   PARSE_RESULT_FAILED_TO_PARSE_INT,
   PARSE_RESULT_END_OF_LINE,
-  PARSE_RESULT_VALUE_NOT_SET,
+  PARSE_RESULT_FIELD_NOT_SET,
   PARSE_RESULT_OUT_OF_MEMORY,
   PARSE_RESULT_FIELD_TOO_LONG,
   PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE,
@@ -107,12 +115,8 @@ enum ParseResult parse_finish();
 enum ParseResult skip_string();
 enum ParseResult skip_int(); 
 
-enum ParseResult get_string(char **value);
-enum ParseResult get_int(int *value);
-enum ParseResult get_int_hex(int *value);
-enum ParseResult get_optional_int(struct optional_int *value);
-enum ParseResult get_optional_int_hex(struct optional_int *value);
-
-void free_response_simple(void **response);
+enum ParseResult get_string(struct field *field, const char *field_name);
+enum ParseResult get_int(struct field *field, const char *field_name);
+enum ParseResult get_int_hex(struct field *field, const char *field_name);
 
 size_t get_token_count(const char *str);

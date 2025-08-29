@@ -10,28 +10,27 @@ struct at_cmd_response_qeng {
   union {
     // Test.
     struct {
-      size_t celltypes_count;
-      // char **celltypes;
+      // TODO: unimplemented.
     };
     // Write "servingcell" - LTE.
     struct {
-      char *state;
-      char *mode;
-      char *is_tdd;
-      int mcc;
-      int mnc;
-      int cellid;
-      int pcid;
-      int earfcn;
-      int freq_band_ind;
-      int ul_bandwidth;
-      int dl_bandwidth;
-      int tac;
-      int rsrp;
-      int rsrq;
-      int rssi;
-      int sinr;
-      int srxlev;
+      struct field state;
+      struct field mode;
+      struct field is_tdd;
+      struct field mcc;
+      struct field mnc;
+      struct field cellid;
+      struct field pcid;
+      struct field earfcn;
+      struct field freq_band_ind;
+      struct field ul_bandwidth;
+      struct field dl_bandwidth;
+      struct field tac;
+      struct field rsrp;
+      struct field rsrq;
+      struct field rssi;
+      struct field sinr;
+      struct field srxlev;
     };
     // TODO: WCDMA.
   };

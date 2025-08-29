@@ -15,10 +15,10 @@ struct at_cmd_response_cops {
     };
     // Read.
     struct {
-      int mode;
-      struct optional_int format;
-      char *oper;
-      struct optional_int Act;
+      struct field mode;
+      struct field format;
+      struct field oper;
+      struct field Act;
     };
     // Write.
     struct {
@@ -27,6 +27,6 @@ struct at_cmd_response_cops {
   };
 };
 
-void parse_at_cmd_qeng(const struct command_request *command,
+void parse_at_cmd_cops(const struct command_request *command,
                        struct command_result *result,
                        struct command_payload *payload);
