@@ -24,8 +24,7 @@ cmake --build build/
 - [ ] Implement all AT commands required for the task.
 - [ ] SMS functionality
 - [ ] Implement command variant handling for different modems.
-- [ ] Improve error handling.
-- [ ] Improve memory management.
+- [ ] Improve error handling and memory management.
 - [ ] Improve parser debugging infrastructure.
 - [ ] Improve project build process.
 
