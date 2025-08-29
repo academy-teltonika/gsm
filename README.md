@@ -26,8 +26,6 @@ cmake --build build/
 - [ ] Implement command variant handling for different modems.
 - [ ] Improve error handling.
 - [ ] Improve memory management.
-
 - [ ] Improve parser debugging infrastructure.
 - [ ] Improve project build process.
-- [ ] Create OpenWRT package.
 
