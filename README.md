@@ -1,5 +1,10 @@
 # GSM - AT Command parser and executor
 
+### Commands implemented:
+- [partially] AT+QENG
+- [partially] AT+QNWINFO
+- [partially] AT+COPS
+
 ### Dependencies
 - sigrok libserialport
 
