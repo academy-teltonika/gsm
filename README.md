@@ -1,5 +1,4 @@
-# GSM
-## AT Command parser and executor
+# GSM - AT Command parser and executor
 
 ### Dependencies
 - sigrok libserialport
