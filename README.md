@@ -22,6 +22,7 @@ cmake --build build/
 - [x] Handle parsing of optional fields.
 - [ ] Handle parsing of list type fields.
 - [ ] Implement all AT commands required for the task.
+- [ ] SMS functionality
 - [ ] Implement command variant handling for different modems.
 - [ ] Improve error handling.
 - [ ] Improve memory management.
