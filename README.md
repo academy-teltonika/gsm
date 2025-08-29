@@ -20,11 +20,11 @@ cmake --build build/
 ```
 
 ### TODO:
-[-] Handle parsing of optional fields.
-[ ] Handle parsing of list type fields.
-[ ] Implement all AT commands required for the task.
-[ ] Implement command variant handling for different modems.
-[ ] Improve error handling.
-[ ] Improve memory management.
-[ ] Improve parser debugging infrastructure.
+- [x] Handle parsing of optional fields.
+- [ ] Handle parsing of list type fields.
+- [ ] Implement all AT commands required for the task.
+- [ ] Implement command variant handling for different modems.
+- [ ] Improve error handling.
+- [ ] Improve memory management.
+- [ ] Improve parser debugging infrastructure.
 
