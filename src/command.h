@@ -8,7 +8,11 @@ enum at_cmd {
   AT_CMD_AT,
   AT_CMD_ATI,
   AT_CMD_ATE,
+
+  AT_CMD_ATpCPBS,
   AT_CMD_ATpCNUM,
+  AT_CMD_ATpCPBR,
+
   AT_CMD_ATpCOPS,
   AT_CMD_ATpQNWINFO,
   AT_CMD_ATpQSIMSTAT,
@@ -33,6 +37,7 @@ enum field_type {
   FIELD_TYPE_NULL,
   FIELD_TYPE_INTEGER,
   FIELD_TYPE_STRING,
+  FIELD_TYPE_LIST,
 };
 
 struct field {
@@ -75,3 +80,6 @@ int command_request_result_init(struct command_request *request,
 void command_result_free(struct command_result *result);
 
 void field_free(struct field *field);
+bool field_string_is_set(const struct field *field);
+bool field_integer_is_set(const struct field *field);
+bool field_list_is_set(const struct field *field);
