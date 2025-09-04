@@ -4,6 +4,10 @@
 - [partially] AT+QENG
 - [partially] AT+QNWINFO
 - [partially] AT+COPS
+- [partially] AT+CNUM
+- [partially] AT+CPBS
+- [partially] AT+CSMS
+- [partially] AT+CMGS
 
 ### Dependencies
 - sigrok libserialport
