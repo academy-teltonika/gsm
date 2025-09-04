@@ -2,23 +2,27 @@
 
 #include "command.h"
 
-struct at_cmd_response_cpbr {
+struct AtCmdResponseCPBR {
   union {
-    // Execute.
     struct {
-      struct field Act;
-      struct field oper;
-      struct field band;
-      struct field channel;
-    };
+      // TODO: Unimplemented.
+    } test;
+    struct {
+      struct Field index1;
+      struct Field number;
+      struct Field type;
+      struct Field text;
+    } write;
   };
 };
 
-struct at_cmd_args_cpbr {
-  struct field index1;
-  struct field index2; // TODO: Unimplemented.
+struct AtCmdArgsCPBR {
+  struct Field index1;
+  // struct Field index2; // TODO: Unimplemented.
 };
 
-void parse_at_cmd_cpbr(const struct command_request *command,
-                       struct command_result *result,
-                       struct command_payload *payload);
+enum FormatResult format_args_at_cmd_cpbr(const void *args, char *buf,
+                                          size_t buf_len);
+enum ParseResult parse_at_cmd_cpbr(const struct CommandRequest *command,
+                                   struct CommandResult *result,
+                                   struct CommandPayload *payload);

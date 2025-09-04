@@ -1,58 +1,45 @@
 #include "command.h"
-#include "commands/at_commands.h"
-#include "commands/cpbs.h"
-#include "utils/containers.h"
-#include <assert.h>
+#include "at_commands.h"
 #include <stdio.h>
 #include <stdlib.h>
 
+#define AT_CMD_BASIC(x) [AT_CMD_##x] = #x
+#define AT_CMD_EXTENDED(x) [AT_CMD_ATp##x] = "AT+" #x
+
 const char *g_at_command_strings[_AT_CMD_COUNT] = {
-    [AT_CMD_ATI] = "ATI",         [AT_CMD_ATpQNWINFO] = "AT+QNWINFO",
-    [AT_CMD_ATpCOPS] = "AT+COPS", [AT_CMD_ATpCNUM] = "AT+CNUM",
-    [AT_CMD_ATpQENG] = "AT+QENG", [AT_CMD_ATpCPBS] = "AT+CPBS",
-    [AT_CMD_ATpCPBR] = "AT+CPBR",
+    AT_CMD_BASIC(AT),
+    AT_CMD_BASIC(ATI),
+    AT_CMD_EXTENDED(QNWINFO),
+    AT_CMD_EXTENDED(COPS),
+    AT_CMD_EXTENDED(CNUM),
+    AT_CMD_EXTENDED(CPBS),
+    AT_CMD_EXTENDED(CPBR),
+    AT_CMD_EXTENDED(CPBW),
+    AT_CMD_EXTENDED(QENG),
+    AT_CMD_EXTENDED(CSMS),
 };
 
-int command_payload_reserve(struct command_payload *payload, size_t max_lines) {
+int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines) {
   if (array_char_ptr_reserve(&payload->lines, max_lines)) {
     return 1;
   }
   return 0;
 }
 
-void command_payload_free(struct command_payload *payload) {
+void CommandPayload_free(struct CommandPayload *payload) {
   array_char_ptr_free(&payload->lines);
 }
 
-int command_request_result_init(struct command_request *request,
-                                struct command_result *result,
-                                enum at_cmd command,
-                                enum cmd_exec_type exec_type, void *args) {
+int command_init(struct CommandRequest *request, struct CommandResult *result,
+                 enum AtCmd command, enum CmdExecType exec_type, void *args) {
   request->parse_response = NULL;
   request->format_args = NULL;
   result->response = NULL;
   result->free_response = NULL;
 
-  switch (command) {
-  case AT_CMD_ATpQENG:
-    request->parse_response = parse_at_cmd_qeng;
-    request->format_args = format_args_at_cmd_qeng;
-    break;
-  case AT_CMD_ATpQNWINFO:
-    request->parse_response = parse_at_cmd_qnwinfo;
-    break;
-  case AT_CMD_ATpCPBS:
-    request->parse_response = parse_at_cmd_cpbs;
-    request->format_args = format_args_at_cmd_cpbs;
-    break;
-  case AT_CMD_ATpCPBR:
-    assert(false);
-    break;
-  default:
-    // Unimplemented.
-    // return 2;
-    assert(false);
-  }
+  struct AtCmdMetadata metadata = g_at_cmd_metadata[command];
+  request->format_args = metadata.format_args;
+  request->parse_response = metadata.parse_response;
 
   request->cmd = command;
   result->cmd = command;
@@ -64,37 +51,52 @@ int command_request_result_init(struct command_request *request,
   return 0;
 }
 
-void command_result_free(struct command_result *result) {
-  printf("%p,%p\n", result->response, result->free_response);
+void CommandResult_free(struct CommandResult *result) {
   if (result->response != NULL) {
     if (result->free_response != NULL) {
 #ifdef PARSER_DEBUG
-      printf("Freeing command response internal allocations\n");
+      printf("Freeing %s response internal allocations\n",
+             g_at_command_strings[result->cmd]);
 #endif
       result->free_response(result);
     }
 
 #ifdef PARSER_DEBUG
-    printf("Freeing command response external allocation\n");
+    printf("Freeing %s response external allocation\n",
+           g_at_command_strings[result->cmd]);
 #endif
     free(result->response);
   }
 }
 
-void field_free(struct field *field) {
+void Field_free(struct Field *field) {
   if (field->type == FIELD_TYPE_STRING && field->value_string != NULL) {
     free(field->value_string);
   }
 }
 
-bool field_string_is_set(const struct field *field) {
+void Field_string_set(struct Field *field, char *value, const char *name) {
+  field->is_set = true;
+  field->type = FIELD_TYPE_STRING;
+  field->name = name;
+  field->value_string = value;
+}
+
+void Field_integer_set(struct Field *field, int value, const char *name) {
+    field->is_set = true;
+  field->type = FIELD_TYPE_INTEGER;
+  field->name = name;
+  field->value_int = value;
+}
+
+bool Field_string_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_STRING;
 }
 
-bool field_integer_is_set(const struct field *field) {
+bool Field_integer_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_INTEGER;
 }
 
-bool field_list_is_set(const struct field *field) {
+bool Field_list_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_LIST;
 }

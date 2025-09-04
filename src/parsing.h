@@ -4,13 +4,30 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "utils/containers.h"
-#include "command.h"
 
 #ifdef PARSER_DEBUG
 #include <assert.h>
 #include <stdio.h>
 #endif
+
+#include "command.h"
+#include "parse_result.h"
+
+
+extern const char *ParseResult_messages[];
+extern enum ParseResult g_parse_result;
+
+enum ParseResult parse_begin(char *line);
+enum ParseResult parse_finish();
+
+enum ParseResult skip_string();
+enum ParseResult skip_int();
+
+enum ParseResult get_string(struct Field *field, const char *field_name);
+enum ParseResult get_int(struct Field *field, const char *field_name);
+enum ParseResult get_int_hex(struct Field *field, const char *field_name);
+
+size_t get_token_count(const char *str);
 
 #ifndef PARSER_DEBUG
 #define REQUIRED(parse_fn)                                                     \
@@ -49,13 +66,13 @@
 #ifndef PARSER_DEBUG
 #define BEGIN(line)                                                            \
   g_parse_result = parse_begin(line);                                          \
-  if (g_parse_result != PARSE_RESULT_PARSER_READY) {                           \
+  if (g_parse_result != PARSE_RESULT_OK) {                                     \
     break;                                                                     \
   }
 #else
 #define BEGIN(line)                                                            \
   g_parse_result = parse_begin(line);                                          \
-  if (g_parse_result != PARSE_RESULT_PARSER_READY) {                           \
+  if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error starting line parse: %s\n",                                  \
            ParseResult_messages[g_parse_result]);                              \
     assert(false);                                                             \
@@ -65,13 +82,13 @@
 #ifndef PARSER_DEBUG
 #define FINISH()                                                               \
   g_parse_result = parse_finish();                                             \
-  if (g_parse_result != PARSE_RESULT_PARSER_FINISHED) {                        \
+  if (g_parse_result != PARSE_RESULT_OK) {                                     \
     break;                                                                     \
   }
 #else
 #define FINISH()                                                               \
   g_parse_result = parse_finish();                                             \
-  if (g_parse_result != PARSE_RESULT_PARSER_FINISHED) {                        \
+  if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error finishing line parse: %s\n",                                 \
            ParseResult_messages[g_parse_result]);                              \
     assert(false);                                                             \
@@ -86,37 +103,10 @@
   }                                                                            \
   result->free_response = free_fn;
 
-#define STR(response, field_name)                                              \
-  get_string(&response->field_name, "field_name")
-#define INT(response, field_name) get_int(&response->field_name, "field_name")
-#define INT_HEX(response, field_name)                                          \
-  get_int_hex(&response->field_name, "field_name")
+#define STR(response, path, field_name)                                        \
+  get_string(&response->path.field_name, #field_name)
+#define INT(response, path, field_name)                                        \
+  get_int(&response->path.field_name, #field_name)
+#define INT_HEX(response, path, field_name)                                    \
+  get_int_hex(&response->path.field_name, #field_name)
 
-extern const char *ParseResult_messages[];
-extern enum ParseResult g_parse_result;
-
-enum ParseResult {
-  PARSE_RESULT_OK,
-  PARSE_RESULT_FOUND,
-  PARSE_RESULT_FAILED_TO_PARSE_INT,
-  PARSE_RESULT_END_OF_LINE,
-  PARSE_RESULT_FIELD_NOT_SET,
-  PARSE_RESULT_OUT_OF_MEMORY,
-  PARSE_RESULT_FIELD_TOO_LONG,
-  PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE,
-  PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE,
-  PARSE_RESULT_PARSER_READY,
-  PARSE_RESULT_PARSER_FINISHED,
-};
-
-enum ParseResult parse_begin(char *line);
-enum ParseResult parse_finish();
-
-enum ParseResult skip_string();
-enum ParseResult skip_int(); 
-
-enum ParseResult get_string(struct field *field, const char *field_name);
-enum ParseResult get_int(struct field *field, const char *field_name);
-enum ParseResult get_int_hex(struct field *field, const char *field_name);
-
-size_t get_token_count(const char *str);

@@ -1,12 +1,4 @@
-#include <assert.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
-
 #include "parsing.h"
-#include "utils/containers.h"
 
 #define PARSING_MAX_FIELD_LEN 1024
 #define STRING_TOKEN_DELIMITERS ",\"\r\n"
@@ -23,18 +15,17 @@ const char *ParseResult_messages[] = {
     [PARSE_RESULT_FIELD_NOT_SET] = "pointer to field is NULL",
     [PARSE_RESULT_OUT_OF_MEMORY] = "out of memory",
     [PARSE_RESULT_FIELD_TOO_LONG] = "field too long",
+    [PARSE_RESULT_TOO_MANY_LINES] = "too many lines to parse",
     [PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE] =
         "line was not empty at start of parsing - "
         "parsing of previous line was not finished",
     [PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE] =
         "line was not empty at end of parsing - "
         "not all fields accounted for",
-    [PARSE_RESULT_PARSER_READY] = "ready for parsing",
-    [PARSE_RESULT_PARSER_FINISHED] = "parsing finished",
 };
 
 enum ParseResult parse_begin(char *line) {
-  enum ParseResult ret = PARSE_RESULT_PARSER_READY;
+  enum ParseResult ret = PARSE_RESULT_OK;
 
 #ifdef PARSER_DEBUG
   printf("Parse start line: %s\n", g_parser_state);
@@ -48,7 +39,7 @@ enum ParseResult parse_begin(char *line) {
 }
 
 enum ParseResult parse_finish() {
-  enum ParseResult ret = PARSE_RESULT_PARSER_FINISHED;
+  enum ParseResult ret = PARSE_RESULT_OK;
 
 #ifdef PARSER_DEBUG
   printf("Parse end line: %s\n", g_parser_state);
@@ -62,7 +53,7 @@ enum ParseResult parse_finish() {
 }
 
 // TODO: Test empty string tokens.
-enum ParseResult get_string(struct field *field, const char *field_name) {
+enum ParseResult get_string(struct Field *field, const char *field_name) {
   if (field == NULL) {
     return PARSE_RESULT_FIELD_NOT_SET;
   }
@@ -78,20 +69,18 @@ enum ParseResult get_string(struct field *field, const char *field_name) {
   if (token_len == PARSING_MAX_FIELD_LEN - 1) {
     return PARSE_RESULT_FIELD_TOO_LONG;
   }
-  field->value_string = calloc(token_len + 1, sizeof(char));
-  if (field->value_string == NULL) {
+  char *value_string = calloc(token_len + 1, sizeof(char));
+  if (value_string == NULL) {
     return PARSE_RESULT_OUT_OF_MEMORY;
   }
   // Safety: value's size is derived from token_start's length.
-  strcpy(field->value_string, token_start);
-  field->type = FIELD_TYPE_STRING;
-  field->name = field_name;
-  field->is_set = true;
+  strcpy(value_string, token_start);
+  Field_string_set(field, value_string, field_name);
 
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult get_int_base(struct field *field, const char *field_name, int base) {
+enum ParseResult get_int_base(struct Field *field, const char *field_name, int base) {
   if (field == NULL) {
     return PARSE_RESULT_FIELD_NOT_SET;
   }
@@ -103,22 +92,20 @@ enum ParseResult get_int_base(struct field *field, const char *field_name, int b
   printf("Get int token  : [%s]\n", token_start);
 #endif
   char *token_end;
-  field->value_int = strtol(token_start, &token_end, base);
+  int value_int = strtol(token_start, &token_end, base);
   if (token_start == token_end) {
     return PARSE_RESULT_FAILED_TO_PARSE_INT;
   }
-  field->type = FIELD_TYPE_INTEGER;
-  field->name = field_name;
-  field->is_set = true;
+  Field_integer_set(field, value_int, field_name);
 
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult get_int(struct field *field, const char *field_name) {
+enum ParseResult get_int(struct Field *field, const char *field_name) {
   return get_int_base(field, field_name, 10);
 }
 
-enum ParseResult get_int_hex(struct field *field, const char *field_name) {
+enum ParseResult get_int_hex(struct Field *field, const char *field_name) {
   return get_int_base(field, field_name, 16);
 }
 

@@ -2,29 +2,27 @@
 
 #include "command.h"
 
-struct at_cmd_response_cpbs {
+struct AtCmdResponseCPBS {
   union {
-    // Test
-    // TODO
-    
-    // Read
     struct {
-      struct field storage;
-      struct field used;
-      struct field total;
-    };
-
-    // Write
-    // No response
+      // TODO: Unimplemented.
+    } test;
+    
+    struct {
+      struct Field storage;
+      struct Field used;
+      struct Field total;
+    } read;
   };
 };
 
-struct at_cmd_args_cpbs {
-  struct field storage;
+struct AtCmdArgsCPBS {
+  struct Field storage;
 };
 
-void parse_at_cmd_cpbs(const struct command_request *command,
-                          struct command_result *result,
-                          struct command_payload *payload);
+enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *command,
+                                   struct CommandResult *result,
+                                   struct CommandPayload *payload);
 
-char *format_args_at_cmd_cpbs(const void *args, bool *autofree);
+enum FormatResult format_args_at_cmd_cpbs(const void *args, char *buf,
+                                          size_t buf_len);
