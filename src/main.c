@@ -52,6 +52,30 @@ int main(int argc, char *argv[]) {
   serial_execute_command(port, &request, &result);
   CommandResult_free(&result);
 
+#include "commands/cmgf.h"
+  struct AtCmdArgsCMGF args_cmgf;
+  ARGS_SET_INTEGER(args_cmgf, mode, 1);
+  command_init(&request, &result, AT_CMD_ATpCMGF, CMD_EXEC_TYPE_WRITE,
+               &args_cmgf);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+#include "commands/cmgs.h"
+  struct AtCmdArgsCMGS args_cmgs_da;
+  ARGS_SET_STRING(args_cmgs_da, da, "\"+37062155400\"");
+  command_init(&request, &result, AT_CMD_ATpCMGS, CMD_EXEC_TYPE_WRITE,
+               &args_cmgs_da);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+  struct AtCmdArgsCMGS args_cmgs_message;
+  ARGS_SET_STRING(args_cmgs_message, message, "\"Testas is modemo.\"");
+  command_init(&request, &result, AT_CMD_ATpCMGS, CMD_EXEC_TYPE_WRITE,
+               &args_cmgs_message);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+
   sp_close(port);
   sp_free_port(port);
 

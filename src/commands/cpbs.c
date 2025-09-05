@@ -6,20 +6,20 @@ static void free_response(struct CommandResult *result) {
   Field_free(&response->read.storage);
 }
 
-enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *command,
+enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload) {
   struct AtCmdResponseCPBS *response;
 
-  switch (command->exec_type) {
+  switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_READ:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCPBS, free_response)
+    ALLOC_RESPONSE(result, struct AtCmdResponseCPBS, free_response);
     response = result->response;
     BEGIN(payload->lines.arr[0]);
-    REQUIRED(skip_string());
+    REQUIRED(HEADER(request));
     REQUIRED(STR(response, read, storage));
     REQUIRED(INT(response, read, used));
     REQUIRED(INT(response, read, total));

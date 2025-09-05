@@ -20,6 +20,8 @@ extern enum ParseResult g_parse_result;
 enum ParseResult parse_begin(char *line);
 enum ParseResult parse_finish();
 
+enum ParseResult check_string(const char *str, const char *delimiters);
+enum ParseResult check_header(const char *header);
 enum ParseResult skip_string();
 enum ParseResult skip_int();
 
@@ -101,7 +103,7 @@ size_t get_token_count(const char *str);
     g_parse_result = PARSE_RESULT_OUT_OF_MEMORY;                               \
     break;                                                                     \
   }                                                                            \
-  result->free_response = free_fn;
+  result->free_response = free_fn
 
 #define STR(response, path, field_name)                                        \
   get_string(&response->path.field_name, #field_name)
@@ -109,4 +111,4 @@ size_t get_token_count(const char *str);
   get_int(&response->path.field_name, #field_name)
 #define INT_HEX(response, path, field_name)                                    \
   get_int_hex(&response->path.field_name, #field_name)
-
+#define HEADER(request) check_header(g_at_command_strings[request->cmd] + 2)

@@ -20,7 +20,7 @@ struct AtCmdArgsCPBS {
   struct Field storage;
 };
 
-enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *command,
+enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
 

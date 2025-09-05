@@ -21,7 +21,7 @@ enum ParseResult parse_at_cmd_cops(const struct CommandRequest *request,
       struct AtCmdResponseCOPS *response = result->response;
 
       BEGIN(payload->lines.arr[0]);
-      REQUIRED(skip_string()); // +COPS
+      REQUIRED(HEADER(request));
       REQUIRED(INT(response, read, mode)); 
       OPTIONAL(INT(response, read, format));
       OPTIONAL(STR(response, read, oper));

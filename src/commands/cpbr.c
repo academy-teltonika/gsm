@@ -5,17 +5,17 @@ static void free_response(struct CommandResult *result) {
   struct AtCmdResponseCPBR *response = result->response;
 }
 
-enum ParseResult parse_at_cmd_cpbr(const struct CommandRequest *command,
+enum ParseResult parse_at_cmd_cpbr(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload) {
   struct AtCmdResponseCPBR *response;
 
-  switch (command->exec_type) {
+  switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCPBR, free_response)
+    ALLOC_RESPONSE(result, struct AtCmdResponseCPBR, free_response);
     response = result->response;
 
     BEGIN(payload->lines.arr[0]);

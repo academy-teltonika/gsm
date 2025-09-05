@@ -7,16 +7,25 @@
 #define AT_CMD_EXTENDED(x) [AT_CMD_ATp##x] = "AT+" #x
 
 const char *g_at_command_strings[_AT_CMD_COUNT] = {
+    // General
     AT_CMD_BASIC(AT),
     AT_CMD_BASIC(ATI),
-    AT_CMD_EXTENDED(QNWINFO),
+
+    // Network
     AT_CMD_EXTENDED(COPS),
+    AT_CMD_EXTENDED(QNWINFO),
+    AT_CMD_EXTENDED(QENG),
+
+    // Phonebook
     AT_CMD_EXTENDED(CNUM),
     AT_CMD_EXTENDED(CPBS),
     AT_CMD_EXTENDED(CPBR),
     AT_CMD_EXTENDED(CPBW),
-    AT_CMD_EXTENDED(QENG),
+
+    // SMS
     AT_CMD_EXTENDED(CSMS),
+    AT_CMD_EXTENDED(CMGF),
+    AT_CMD_EXTENDED(CMGS),
 };
 
 int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines) {
@@ -83,7 +92,7 @@ void Field_string_set(struct Field *field, char *value, const char *name) {
 }
 
 void Field_integer_set(struct Field *field, int value, const char *name) {
-    field->is_set = true;
+  field->is_set = true;
   field->type = FIELD_TYPE_INTEGER;
   field->name = name;
   field->value_int = value;

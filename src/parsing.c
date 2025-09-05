@@ -1,8 +1,13 @@
 #include "parsing.h"
+#include "command.h"
+#include "parse_result.h"
+#include <string.h>
 
 #define PARSING_MAX_FIELD_LEN 1024
 #define STRING_TOKEN_DELIMITERS ",\"\r\n"
 #define INT_TOKEN_DELIMITERS ",\r\n"
+#define HEADER_TOKEN_DELIMITERS ": \r\n"
+#define TOKEN_COUNTING_DELIMITERS ":,\r\n"
 
 char *g_parser_state = NULL;
 enum ParseResult g_parse_result;
@@ -12,7 +17,7 @@ const char *ParseResult_messages[] = {
     [PARSE_RESULT_FOUND] = "field found",
     [PARSE_RESULT_FAILED_TO_PARSE_INT] = "failed to parse int",
     [PARSE_RESULT_END_OF_LINE] = "unexpected end of line",
-    [PARSE_RESULT_FIELD_NOT_SET] = "pointer to field is NULL",
+    [PARSE_RESULT_VALUE_NOT_SET] = "parsing function's argument is NULL",
     [PARSE_RESULT_OUT_OF_MEMORY] = "out of memory",
     [PARSE_RESULT_FIELD_TOO_LONG] = "field too long",
     [PARSE_RESULT_TOO_MANY_LINES] = "too many lines to parse",
@@ -22,13 +27,14 @@ const char *ParseResult_messages[] = {
     [PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE] =
         "line was not empty at end of parsing - "
         "not all fields accounted for",
+    [PARSE_RESULT_NO_MATCH] = "received string does not match expected string",
 };
 
 enum ParseResult parse_begin(char *line) {
   enum ParseResult ret = PARSE_RESULT_OK;
 
 #ifdef PARSER_DEBUG
-  printf("Parse start line: %s\n", g_parser_state);
+  printf("Parse start line: [%s]\n", g_parser_state);
 #endif
   if (g_parser_state != NULL) {
     ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE;
@@ -42,7 +48,7 @@ enum ParseResult parse_finish() {
   enum ParseResult ret = PARSE_RESULT_OK;
 
 #ifdef PARSER_DEBUG
-  printf("Parse end line: %s\n", g_parser_state);
+  printf("Parse end line: [%s]\n", g_parser_state);
 #endif
   if (g_parser_state != NULL) {
     ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE;
@@ -52,10 +58,37 @@ enum ParseResult parse_finish() {
   return ret;
 }
 
+enum ParseResult check_string(const char *str, const char *delimiters) {
+  char *token_start = strtok_r(NULL, delimiters, &g_parser_state);
+  if (str == NULL) {
+    return PARSE_RESULT_VALUE_NOT_SET;
+  }
+#ifdef PARSER_DEBUG
+  printf("Check string token: [%s]\n", token_start);
+#endif
+  if (token_start == NULL) {
+    return PARSE_RESULT_END_OF_LINE;
+  }
+  if (strncmp(str, token_start, PARSING_MAX_FIELD_LEN) != 0) {
+    return PARSE_RESULT_NO_MATCH;
+  };
+
+  return PARSE_RESULT_FOUND;
+}
+
+enum ParseResult check_header(const char *header) {
+  enum ParseResult result = check_string(header, HEADER_TOKEN_DELIMITERS);
+  // Skip the space (' ') character after "+HEADER:"
+  if (result == PARSE_RESULT_FOUND) {
+    g_parser_state = g_parser_state + 1;
+  }
+  return result;
+};
+
 // TODO: Test empty string tokens.
 enum ParseResult get_string(struct Field *field, const char *field_name) {
   if (field == NULL) {
-    return PARSE_RESULT_FIELD_NOT_SET;
+    return PARSE_RESULT_VALUE_NOT_SET;
   }
   char *token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, &g_parser_state);
 #ifdef PARSER_DEBUG
@@ -82,7 +115,7 @@ enum ParseResult get_string(struct Field *field, const char *field_name) {
 
 enum ParseResult get_int_base(struct Field *field, const char *field_name, int base) {
   if (field == NULL) {
-    return PARSE_RESULT_FIELD_NOT_SET;
+    return PARSE_RESULT_VALUE_NOT_SET;
   }
   char *token_start = strtok_r(NULL, INT_TOKEN_DELIMITERS, &g_parser_state);
   if (token_start == NULL) {
@@ -101,12 +134,12 @@ enum ParseResult get_int_base(struct Field *field, const char *field_name, int b
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult get_int(struct Field *field, const char *field_name) {
-  return get_int_base(field, field_name, 10);
+enum ParseResult get_int(struct Field *value, const char *field_name) {
+  return get_int_base(value, field_name, 10);
 }
 
-enum ParseResult get_int_hex(struct Field *field, const char *field_name) {
-  return get_int_base(field, field_name, 16);
+enum ParseResult get_int_hex(struct Field *value, const char *field_name) {
+  return get_int_base(value, field_name, 16);
 }
 
 enum ParseResult skip_string() {
@@ -138,7 +171,7 @@ size_t get_token_count(const char *str) {
 
   char *token_start;
   while (true) {
-    token_start = strpbrk(str, ",:");
+    token_start = strpbrk(str, TOKEN_COUNTING_DELIMITERS);
     if (token_start == NULL) {
       break;
     }

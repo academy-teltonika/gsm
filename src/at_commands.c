@@ -1,11 +1,13 @@
 #include "at_commands.h"
 #include "command.h"
 
-#include "commands/csms.h"
 #include "commands/qeng.h"
 #include "commands/qnwinfo.h"
 #include "commands/cops.h"
 #include "commands/cpbs.h"
+#include "commands/cmgs.h"
+#include "commands/csms.h"
+#include "commands/cmgf.h"
 
 const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     [AT_CMD_ATpQENG] =
@@ -30,5 +32,15 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
         {
             .parse_response = parse_at_cmd_csms,
             .format_args = format_args_at_cmd_csms,
+        },
+    [AT_CMD_ATpCMGS] =
+        {
+            .parse_response = parse_at_cmd_cmgs,
+            .format_args = format_args_at_cmd_cmgs,
+        },
+    [AT_CMD_ATpCMGF] =
+        {
+            .parse_response = parse_at_cmd_cmgf,
+            .format_args = format_args_at_cmd_cmgf,
         },
 };

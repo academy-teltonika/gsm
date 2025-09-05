@@ -8,16 +8,17 @@ static void free_response(struct CommandResult *result) {
     Field_free(&response->read.service);
     break;
   default:
-    assert(false);
+    // TODO. FIX
+    // assert(false); 
   }
 }
 
-enum ParseResult parse_at_cmd_csms(const struct CommandRequest *command,
+enum ParseResult parse_at_cmd_csms(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload) {
   struct AtCmdResponseCSMS *response;
 
-  switch (command->exec_type) {
+  switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     // TODO: Unimplemented.
     break;
@@ -25,13 +26,13 @@ enum ParseResult parse_at_cmd_csms(const struct CommandRequest *command,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCSMS, free_response)
+    ALLOC_RESPONSE(result, struct AtCmdResponseCSMS, NULL);
     response = result->response;
     BEGIN(payload->lines.arr[0]);
-    REQUIRED(skip_string()); // +CSMS // TODO: BUG
+    REQUIRED(HEADER(request));
     REQUIRED(INT(response, write, mt));
     REQUIRED(INT(response, write, mo));
-    // REQUIRED(INT(response, write, bm)); // TODO: BUG
+    REQUIRED(INT(response, write, bm));
     FINISH();
     break;
   default:

@@ -106,7 +106,7 @@ int serial_send_at_command(struct sp_port *port,
       command_buf, sizeof(command_buf), &command_len, command);
 
   if (format_result != FORMAT_RESULT_OK) {
-    printf("Format error\n");
+    printf("Format error: %s\n", g_FormatResult_messages[format_result]);
     return 1;
   }
 
