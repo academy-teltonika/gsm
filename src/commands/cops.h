@@ -1,32 +1,29 @@
 #pragma once
 
 #include "command.h"
-#include "utils/containers.h"
 
-struct at_cmd_args_cops {
+struct AtCmdArgsCOPS {
   // TODO: unimplemented.
 };
 
-struct at_cmd_response_cops {
+struct AtCmdResponseCOPS {
   union {
-    // Test.
     struct {
       // TODO: unimplemented.
-    };
+    } test;
     // Read.
     struct {
-      struct field mode;
-      struct field format;
-      struct field oper;
-      struct field Act;
-    };
-    // Write.
+      struct Field mode;
+      struct Field format;
+      struct Field oper;
+      struct Field Act;
+    } read;
     struct {
       // TODO: unimplemented.
-    };
+    } write;
   };
 };
 
-void parse_at_cmd_cops(const struct command_request *command,
-                       struct command_result *result,
-                       struct command_payload *payload);
+enum ParseResult parse_at_cmd_cops(const struct CommandRequest *command,
+                                   struct CommandResult *result,
+                                   struct CommandPayload *payload);

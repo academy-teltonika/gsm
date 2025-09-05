@@ -1,43 +1,62 @@
 #pragma once
 
-#include <stdbool.h>
-#include <stddef.h>
 #include "utils/containers.h"
+#include "parse_result.h"
+#include "formatting.h"
 
-enum at_cmd {
+enum AtCmd {
+  // General
   AT_CMD_AT,
   AT_CMD_ATI,
   AT_CMD_ATE,
-  AT_CMD_ATpCNUM,
-  AT_CMD_ATpCOPS,
-  AT_CMD_ATpQNWINFO,
+
+  // SIM
   AT_CMD_ATpQSIMSTAT,
   AT_CMD_ATpQINISTAT,
+
+  // Network
+  AT_CMD_ATpCOPS,
+  AT_CMD_ATpQNWINFO,
   AT_CMD_ATpQENG,
+  
+  // Phonebook
+  AT_CMD_ATpCNUM,
+  AT_CMD_ATpCPBS,
+  AT_CMD_ATpCPBR,
+  AT_CMD_ATpCPBW,
+
+  // SMS
+  AT_CMD_ATpCSMS,
+  AT_CMD_ATpCMGF,
+  AT_CMD_ATpCMGS,
+
+  // Packet
   AT_CMD_ATpCGDCONT,
+
   _AT_CMD_COUNT,
 };
 
-enum cmd_exec_type {
+enum CmdExecType {
   CMD_EXEC_TYPE_TEST,
   CMD_EXEC_TYPE_READ,
   CMD_EXEC_TYPE_WRITE,
   CMD_EXEC_TYPE_EXECUTE
 };
 
-struct command_payload {
-  struct array_char_ptr lines;
+struct CommandPayload {
+  struct ArrayCharPtr lines;
 };
 
-enum field_type {
+enum FieldType {
   FIELD_TYPE_NULL,
   FIELD_TYPE_INTEGER,
   FIELD_TYPE_STRING,
+  FIELD_TYPE_LIST,
 };
 
-struct field {
+struct Field {
   const char *name;
-  enum field_type type;
+  enum FieldType type;
   bool is_set;
   union {
     char *value_string;
@@ -45,33 +64,43 @@ struct field {
   };
 };
 
-struct command_result {
+struct CommandResult {
   bool success;
-  enum at_cmd cmd;
-  enum cmd_exec_type exec_type;
+  enum AtCmd cmd;
+  enum CmdExecType exec_type;
   void *args;
   void *response;
-  void (*free_response)(struct command_result *);
+  void (*free_response)(struct CommandResult *);
 };
 
-struct command_request {
-  enum at_cmd cmd;
-  enum cmd_exec_type exec_type;
-  void (*parse_response)(const struct command_request *, struct command_result *,
-                struct command_payload *);
+struct CommandRequest {
+  enum AtCmd cmd;
+  enum CmdExecType exec_type;
+  enum ParseResult (*parse_response)(const struct CommandRequest *,
+                                     struct CommandResult *,
+                                     struct CommandPayload *);
   void *args;
-  char *(*format_args)(const void *, bool *);
+  enum FormatResult (*format_args)(const void *, char *, size_t);
   unsigned int command_variant;
 };
 
 extern const char *g_at_command_strings[_AT_CMD_COUNT];
 
-int command_payload_reserve(struct command_payload *payload, size_t max_lines);
-void command_payload_free(struct command_payload *payload);
-int command_request_result_init(struct command_request *request,
-                                struct command_result *result,
-                                enum at_cmd command,
-                                enum cmd_exec_type exec_type, void *args);
-void command_result_free(struct command_result *result);
+int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines);
+void CommandPayload_free(struct CommandPayload *payload);
+int command_init(struct CommandRequest *request, struct CommandResult *result,
+                 enum AtCmd command, enum CmdExecType exec_type, void *args);
+void CommandResult_free(struct CommandResult *result);
 
-void field_free(struct field *field);
+void Field_free(struct Field *field);
+void Field_string_set(struct Field *field, char *value, const char *name);
+void Field_integer_set(struct Field *field, int value, const char *name);
+bool Field_string_is_set(const struct Field *field);
+bool Field_integer_is_set(const struct Field *field);
+bool Field_list_is_set(const struct Field *field);
+
+#define ARGS_SET_STRING(args, field, value)                                    \
+  Field_string_set(&args.field, value, #field);
+
+#define ARGS_SET_INTEGER(args, field, value)                                   \
+  Field_integer_set(&args.field, value, #field);

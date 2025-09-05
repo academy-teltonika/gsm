@@ -1,17 +1,16 @@
 #include "commands/qeng.h"
-#include "command.h"
 #include "parsing.h"
 
-static void free_response(struct command_result *result) {
-  struct at_cmd_response_qeng *response = result->response;
-  field_free(&response->state);
-  field_free(&response->is_tdd);
+static void free_response(struct CommandResult *result) {
+  struct AtCmdResponseQENG *response = result->response;
+  Field_free(&response->write.state);
+  Field_free(&response->write.is_tdd);
 }
 
-void parse_at_cmd_qeng(const struct command_request *command,
-                       struct command_result *result,
-                       struct command_payload *payload) {
-  struct at_cmd_args_qeng *args = command->args;
+enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
+                                   struct CommandResult *result,
+                                   struct CommandPayload *payload) {
+  struct AtCmdArgsQENG *args = command->args;
 
   switch (command->exec_type) {
   case CMD_EXEC_TYPE_TEST:
@@ -19,30 +18,33 @@ void parse_at_cmd_qeng(const struct command_request *command,
     break;
   case CMD_EXEC_TYPE_WRITE:
     // LTE
-    if (strcmp(args->cell_type, "\"servingcell\"") == 0) {
-      ALLOC_RESPONSE(result, struct at_cmd_response_qeng, free_response);
-      struct at_cmd_response_qeng *response = result->response;
+    if (!Field_string_is_set(&args->cell_type)) {
+      assert(false);
+    }
+    if (strcmp(args->cell_type.value_string, "\"servingcell\"") == 0) {
+      ALLOC_RESPONSE(result, struct AtCmdResponseQENG, free_response);
+      struct AtCmdResponseQENG *response = result->response;
       BEGIN(payload->lines.arr[0]);
       REQUIRED(skip_string()); // +QENG
       REQUIRED(skip_string()); // "Servingcell"
-      REQUIRED(STR(response, state));
+      REQUIRED(STR(response, write, state));
       // TODO: Check if LTE or WCDMA;
       REQUIRED(skip_string()); // "LTE" or "WCDMA"
-      REQUIRED(STR(response, is_tdd));
-      REQUIRED(INT(response, mcc));
-      REQUIRED(INT(response, mnc));
-      REQUIRED(INT_HEX(response, cellid));
-      REQUIRED(INT(response, pcid));
-      REQUIRED(INT(response, earfcn));
-      REQUIRED(INT(response, freq_band_ind));
-      REQUIRED(INT(response, ul_bandwidth));
-      REQUIRED(INT(response, dl_bandwidth));
-      REQUIRED(INT(response, tac));
-      REQUIRED(INT(response, rsrp));
-      REQUIRED(INT(response, rsrq));
-      REQUIRED(INT(response, rssi));
-      REQUIRED(INT(response, sinr));
-      REQUIRED(INT(response, srxlev));
+      REQUIRED(STR(response, write, is_tdd));
+      REQUIRED(INT(response, write, mcc));
+      REQUIRED(INT(response, write, mnc));
+      REQUIRED(INT_HEX(response, write, cellid));
+      REQUIRED(INT(response, write, pcid));
+      REQUIRED(INT(response, write, earfcn));
+      REQUIRED(INT(response, write, freq_band_ind));
+      REQUIRED(INT(response, write, ul_bandwidth));
+      REQUIRED(INT(response, write, dl_bandwidth));
+      REQUIRED(INT(response, write, tac));
+      REQUIRED(INT(response, write, rsrp));
+      REQUIRED(INT(response, write, rsrq));
+      REQUIRED(INT(response, write, rssi));
+      REQUIRED(INT(response, write, sinr));
+      REQUIRED(INT(response, write, srxlev));
       // TODO: There are extra fields returned from the modem for some reason.
       // Was I not using the correct datasheet?
       REQUIRED(skip_int());
@@ -53,11 +55,25 @@ void parse_at_cmd_qeng(const struct command_request *command,
   default:
     assert(false); // Unsupported.
   }
+
+  return g_parse_result;
 }
 
-char *format_args_at_cmd_qeng(const void *args, bool *autofree) {
-  const struct at_cmd_args_qeng *cmd_args = args;
-  return cmd_args->cell_type;
+enum FormatResult format_args_at_cmd_qeng(const void *args, char *buf,
+                                          size_t buf_len) {
+  const struct AtCmdArgsQENG *cmd_args = args;
+  if (!Field_string_is_set(&cmd_args->cell_type)) {
+    return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
+  }
+
+  int n_written =
+      snprintf(buf, buf_len, "%s", cmd_args->cell_type.value_string);
+  enum FormatResult format_result = check_snprinft_result(buf_len, n_written);
+  if (format_result != FORMAT_RESULT_OK) {
+    return format_result;
+  }
+
+  return FORMAT_RESULT_OK;
 }
 
 // void debug_print(struct at_cmd_response_qeng *response) {

@@ -2,18 +2,17 @@
 
 #include "command.h"
 
-struct at_cmd_response_qnwinfo {
+struct AtCmdResponseQNWINFO {
   union {
-    // Execute.
     struct {
-      struct field Act;
-      struct field oper;
-      struct field band;
-      struct field channel;
-    };
+      struct Field Act;
+      struct Field oper;
+      struct Field band;
+      struct Field channel;
+    } execute;
   };
 };
 
-void parse_at_cmd_qnwinfo(const struct command_request *command,
-                          struct command_result *result,
-                          struct command_payload *payload);
+enum ParseResult parse_at_cmd_qnwinfo(const struct CommandRequest *command,
+                                      struct CommandResult *result,
+                                      struct CommandPayload *payload);

@@ -1,7 +1,7 @@
 #include "containers.h"
 #include <stdlib.h>
 
-int array_char_ptr_reserve(struct array_char_ptr *array, size_t max_len) {
+int array_char_ptr_reserve(struct ArrayCharPtr *array, size_t max_len) {
     array->arr = malloc(sizeof(char *) * max_len);
     if (array->arr == NULL) {
       return 1;
@@ -13,6 +13,6 @@ int array_char_ptr_reserve(struct array_char_ptr *array, size_t max_len) {
     return 0;
 };
 
-void array_char_ptr_free(struct array_char_ptr *array) {
+void array_char_ptr_free(struct ArrayCharPtr *array) {
   free(array->arr);
 }
