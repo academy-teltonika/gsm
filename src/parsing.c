@@ -59,12 +59,14 @@ enum ParseResult parse_finish() {
 }
 
 enum ParseResult check_string(const char *str, const char *delimiters) {
-  char *token_start = strtok_r(NULL, delimiters, &g_parser_state);
   if (str == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
+  char *token_start = strtok_r(NULL, delimiters, &g_parser_state);
 #ifdef PARSER_DEBUG
-  printf("Check string token: [%s]\n", token_start);
+  printf(
+      "Check string token: [%s] (len=%i) |> Comparing against: [%s] (len=%i)\n",
+      token_start, strlen(token_start), str, strlen(str));
 #endif
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
@@ -76,14 +78,59 @@ enum ParseResult check_string(const char *str, const char *delimiters) {
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult check_header(const char *header) {
-  enum ParseResult result = check_string(header, HEADER_TOKEN_DELIMITERS);
-  // Skip the space (' ') character after "+HEADER:"
-  if (result == PARSE_RESULT_FOUND) {
-    g_parser_state = g_parser_state + 1;
+enum ParseResult check_result_str(const char *str) {
+  if (str == NULL) {
+    return PARSE_RESULT_VALUE_NOT_SET;
   }
+  if (strncmp(str, "OK", PARSING_MAX_FIELD_LEN) == 0) {
+    return PARSE_RESULT_FOUND_RESULT_OK;
+  } else if (strncmp(str, "ERROR", PARSING_MAX_FIELD_LEN) == 0) {
+    return PARSE_RESULT_FOUND_RESULT_ERR;
+  } else {
+    return PARSE_RESULT_RESULT_NOT_FOUND;
+  }
+}
+
+enum ParseResult compare_strings(const char *a, const char *b) {
+  if (a == NULL || b == NULL) {
+    return PARSE_RESULT_VALUE_NOT_SET;
+  }
+  if (strncmp(a, b, PARSING_MAX_FIELD_LEN) != 0) {
+    return PARSE_RESULT_NO_MATCH;
+  };
+
+  return PARSE_RESULT_FOUND;
+}
+
+enum ParseResult check_response(const char *header) {
+  enum ParseResult result;
+  char *token_start = strtok_r(NULL, HEADER_TOKEN_DELIMITERS, &g_parser_state);
+  if (token_start == NULL) {
+    return PARSE_RESULT_END_OF_LINE;
+  }
+
+  if (header != NULL) {
+#ifdef PARSER_DEBUG
+    printf("Check header token: [%s] (len=%i) |> Comparing against: [%s] "
+           "(len=%i)\n",
+           token_start, strlen(token_start), header, strlen(header));
+#endif
+  // TODO: Less hacky way to ignore AT prefix of commands.
+    result = compare_strings(header + 2, token_start);
+    if (result == PARSE_RESULT_FOUND) {
+      g_parser_state = g_parser_state + 1;
+      return PARSE_RESULT_FOUND;
+    }
+  }
+
+#ifdef PARSER_DEBUG
+  printf("Check result token: [%s] (len=%i) |> Comparing against: [%s] "
+         "(len=%i)\n",
+         token_start, strlen(token_start), header, strlen(header));
+#endif
+  result = check_result_str(token_start);
   return result;
-};
+}
 
 // TODO: Test empty string tokens.
 enum ParseResult get_string(struct Field *field, const char *field_name) {
@@ -93,7 +140,7 @@ enum ParseResult get_string(struct Field *field, const char *field_name) {
   char *token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, &g_parser_state);
 #ifdef PARSER_DEBUG
   printf("Get str token  : [%s]\n", token_start);
-#endif
+ #endif
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }

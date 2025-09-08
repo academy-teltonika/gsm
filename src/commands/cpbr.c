@@ -29,9 +29,9 @@ enum ParseResult parse_at_cmd_cpbr(const struct CommandRequest *request,
   return g_parse_result;
 }
 
-enum FormatResult format_args_at_cmd_cpbr(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_cpbr(const struct CommandRequest *request, char *buf,
                                           size_t buf_len) {
-  // const struct AtCmdArgsCPBR *cmd_args = args;
+  const struct AtCmdArgsCPBR *args = request->args;
   // TODO: Unimplemented.
   assert(false);
 }

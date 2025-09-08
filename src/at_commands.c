@@ -8,39 +8,83 @@
 #include "commands/cmgs.h"
 #include "commands/csms.h"
 #include "commands/cmgf.h"
+#include "commands/cnum.h"
 
 const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
-    [AT_CMD_ATpQENG] =
+    // General
+    [AT_CMD_AT] =
         {
-            .parse_response = parse_at_cmd_qeng,
-            .format_args = format_args_at_cmd_qeng,
+            .command_string = "AT",
         },
+    [AT_CMD_ATI] =
+        {
+            .command_string = "ATI",
+        },
+
+    // Network
     [AT_CMD_ATpCOPS] =
         {
+            .command_string = "AT+COPS",
             .parse_response = parse_at_cmd_cops,
+            .timeout = 1000 // Actually 15000
         },
     [AT_CMD_ATpQNWINFO] =
         {
+            .command_string = "AT+QNWINFO",
             .parse_response = parse_at_cmd_qnwinfo,
+            .timeout = 300,
+        },
+    [AT_CMD_ATpQENG] =
+        {
+            .command_string = "AT+QENG",
+            .parse_response = parse_at_cmd_qeng,
+            .format_args = format_args_at_cmd_qeng,
+            .timeout = 1000 // Actually - varies
+        },
+
+    // Phonebook
+    [AT_CMD_ATpCNUM] =
+        {
+            .command_string = "AT+CNUM",
+            .parse_response = parse_at_cmd_cnum,
+            .timeout = 300,
         },
     [AT_CMD_ATpCPBS] =
         {
+            .command_string = "AT+CPBS",
             .parse_response = parse_at_cmd_cpbs,
             .format_args = format_args_at_cmd_cpbs,
+            .timeout = 1000,
         },
+    [AT_CMD_ATpCPBR] =
+        {
+            .command_string = "AT+CPBR",
+        },
+    [AT_CMD_ATpCPBW] =
+        {
+            .command_string = "AT+CPBW",
+        },
+
+    // SMS
     [AT_CMD_ATpCSMS] =
         {
+            .command_string = "AT+CSMS",
             .parse_response = parse_at_cmd_csms,
             .format_args = format_args_at_cmd_csms,
-        },
-    [AT_CMD_ATpCMGS] =
-        {
-            .parse_response = parse_at_cmd_cmgs,
-            .format_args = format_args_at_cmd_cmgs,
+            .timeout = 300,
         },
     [AT_CMD_ATpCMGF] =
         {
+            .command_string = "AT+CMGF",
             .parse_response = parse_at_cmd_cmgf,
             .format_args = format_args_at_cmd_cmgf,
+            .timeout = 300,
+        },
+    [AT_CMD_ATpCMGS] =
+        {
+            .command_string = "AT+CMGS",
+            .parse_response = parse_at_cmd_cmgs,
+            .format_args = format_args_at_cmd_cmgs,
+            .timeout = 2000, // Actually 120000
         },
 };

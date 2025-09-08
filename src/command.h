@@ -40,7 +40,8 @@ enum CmdExecType {
   CMD_EXEC_TYPE_TEST,
   CMD_EXEC_TYPE_READ,
   CMD_EXEC_TYPE_WRITE,
-  CMD_EXEC_TYPE_EXECUTE
+  CMD_EXEC_TYPE_EXECUTE,
+  CMD_EXEC_TYPE_RAW,
 };
 
 struct CommandPayload {
@@ -80,11 +81,11 @@ struct CommandRequest {
                                      struct CommandResult *,
                                      struct CommandPayload *);
   void *args;
-  enum FormatResult (*format_args)(const void *, char *, size_t);
+  enum FormatResult (*format_args)(const struct CommandRequest *, char *,
+                                   size_t);
   unsigned int command_variant;
+  size_t timeout;
 };
-
-extern const char *g_at_command_strings[_AT_CMD_COUNT];
 
 int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines);
 void CommandPayload_free(struct CommandPayload *payload);

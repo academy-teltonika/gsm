@@ -2,19 +2,25 @@
 
 #include "command.h"
 #include "command_execution.h"
+#include "libserialport.h"
 
 int main(int argc, char *argv[]) {
   int ret;
   struct sp_port *port;
   printf("Port: %s\n", argv[1]);
-  if ((ret = sp_get_port_by_name(argv[1], &port)) != SP_OK) {
-    return 1;
+  ret = sp_get_port_by_name(argv[1], &port);
+  if (ret == SP_OK) {
+    ret = serial_init_port(port);
   }
-  if ((ret = serial_init_port(port)) != SP_OK) {
-    printf("Err: %i\n", ret);
+  if (ret == SP_OK) {
+    ret = sp_flush(port, SP_BUF_INPUT);
+  }
+  if (ret == SP_OK) {
+    printf("Port Ok!\n");
+  } else {
+    printf("Port err: %i\n", ret);
     return ret;
   }
-  printf("Port Ok!\n");
 
   struct CommandRequest request;
   struct CommandResult result;
@@ -61,17 +67,19 @@ int main(int argc, char *argv[]) {
   CommandResult_free(&result);
 
 #include "commands/cmgs.h"
-  struct AtCmdArgsCMGS args_cmgs_da;
-  ARGS_SET_STRING(args_cmgs_da, da, "\"+37062155400\"");
+  struct AtCmdArgsCMGS args_cmgs;
+  ARGS_SET_STRING(args_cmgs, da, "\"+37062155400\"");
+  ARGS_SET_STRING(args_cmgs, sms_text, "Testas is modemo.");
   command_init(&request, &result, AT_CMD_ATpCMGS, CMD_EXEC_TYPE_WRITE,
-               &args_cmgs_da);
+               &args_cmgs);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+  command_init(&request, &result, AT_CMD_ATpCMGS, CMD_EXEC_TYPE_RAW,
+               &args_cmgs);
   serial_execute_command(port, &request, &result);
   CommandResult_free(&result);
 
-  struct AtCmdArgsCMGS args_cmgs_message;
-  ARGS_SET_STRING(args_cmgs_message, message, "\"Testas is modemo.\"");
-  command_init(&request, &result, AT_CMD_ATpCMGS, CMD_EXEC_TYPE_WRITE,
-               &args_cmgs_message);
+  command_init(&request, &result, AT_CMD_ATpCNUM, CMD_EXEC_TYPE_EXECUTE, NULL);
   serial_execute_command(port, &request, &result);
   CommandResult_free(&result);
 

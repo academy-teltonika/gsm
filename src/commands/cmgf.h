@@ -21,5 +21,5 @@ struct AtCmdArgsCMGF {
 enum ParseResult parse_at_cmd_cmgf(const struct CommandRequest *command,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
-enum FormatResult format_args_at_cmd_cmgf(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_cmgf(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);

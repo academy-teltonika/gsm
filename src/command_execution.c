@@ -1,4 +1,6 @@
 #include "command_execution.h"
+#include "at_commands.h"
+#include "command.h"
 #include "formatting.h"
 #include "libserialport.h"
 #include "parsing.h"
@@ -8,41 +10,64 @@
 
 enum FormatResult format_at_command(char *command_buf, size_t command_buf_len,
                                     size_t *command_len,
-                                    struct CommandRequest *command) {
+                                    struct CommandRequest *request) {
   enum FormatResult result = FORMAT_RESULT_OK;
+  const char *command_string;
   int n_written;
-  const char *at_command_string = g_at_command_strings[command->cmd];
-  assert(at_command_string != NULL);
   char args_format_buf[BUFSIZE];
 
-  switch (command->exec_type) {
+  switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
+    command_string = g_at_cmd_metadata[request->cmd].command_string;
+    assert(command_string != NULL);
     n_written =
-        snprintf(command_buf, command_buf_len, "%s=?", at_command_string);
+        snprintf(command_buf, command_buf_len, "%s=?", command_string);
+    result = check_snprinft_result(sizeof(args_format_buf), n_written);
+    if (result != FORMAT_RESULT_OK) {
+      return result;
+    }
     break;
   case CMD_EXEC_TYPE_READ:
+    command_string = g_at_cmd_metadata[request->cmd].command_string;
+    assert(command_string != NULL);
     n_written =
-        snprintf(command_buf, command_buf_len, "%s?", at_command_string);
+        snprintf(command_buf, command_buf_len, "%s?", command_string);
+    result = check_snprinft_result(sizeof(args_format_buf), n_written);
+    if (result != FORMAT_RESULT_OK) {
+      return result;
+    }
     break;
   case CMD_EXEC_TYPE_WRITE:
-    if (command->format_args != NULL) {
-      result = command->format_args(command->args, args_format_buf,
+    command_string = g_at_cmd_metadata[request->cmd].command_string;
+    assert(command_string != NULL);
+    if (request->format_args != NULL) {
+      result = request->format_args(request, args_format_buf,
                                     sizeof(args_format_buf));
       if (result != FORMAT_RESULT_OK) {
         return result;
       }
     }
     n_written = snprintf(command_buf, command_buf_len, "%s=%s",
-                         at_command_string, args_format_buf);
+                         command_string, args_format_buf);
+    result = check_snprinft_result(sizeof(args_format_buf), n_written);
+    if (result != FORMAT_RESULT_OK) {
+      return result;
+    }
     break;
   case CMD_EXEC_TYPE_EXECUTE:
-    n_written = snprintf(command_buf, command_buf_len, "%s", at_command_string);
+    command_string = g_at_cmd_metadata[request->cmd].command_string;
+    assert(command_string != NULL);
+    n_written = snprintf(command_buf, command_buf_len, "%s", command_string);
+    result = check_snprinft_result(sizeof(args_format_buf), n_written);
+    if (result != FORMAT_RESULT_OK) {
+      return result;
+    }
     break;
-  }
-
-  result = check_snprinft_result(sizeof(args_format_buf), n_written);
-  if (result != FORMAT_RESULT_OK) {
-    return result;
+  case CMD_EXEC_TYPE_RAW:
+    // Should never be called without args formatting.
+    assert(request->format_args != NULL); 
+    result = request->format_args(request, command_buf, command_buf_len);
+    break;
   }
 
   *command_len = strlen(command_buf) + 1;
@@ -72,15 +97,15 @@ enum ParseResult parse_command(const struct CommandRequest *command,
   enum ParseResult parse_result = PARSE_RESULT_OK;
 
   struct CommandPayload payload;
-  CommandPayload_reserve(&payload, BUFSIZE); // TODO: Move onto the stack?
-  if (split_command_payload(&payload, data) > BUFSIZE) {
+  CommandPayload_reserve(&payload, 20); // TODO: Move onto the stack?
+  if (split_command_payload(&payload, data) > 20) {
     parse_result = PARSE_RESULT_TOO_MANY_LINES;
     goto end;
   }
 
   printf("Line count: %i\n***\n", payload.lines.len);
   for (int i = 0; i < payload.lines.len; i++) {
-    printf("%s\n", payload.lines.arr[i]);
+    printf("[%s]\n", payload.lines.arr[i]);
   }
   printf("***\n");
 
@@ -100,7 +125,7 @@ end:
 
 int serial_send_at_command(struct sp_port *port,
                            struct CommandRequest *command) {
-  char command_buf[1024];
+  char command_buf[BUFSIZE];
   size_t command_len;
   enum FormatResult format_result = format_at_command(
       command_buf, sizeof(command_buf), &command_len, command);
@@ -112,7 +137,7 @@ int serial_send_at_command(struct sp_port *port,
 
   printf("\n***\nSending command: %s\n***\n", command_buf);
   enum sp_return sp_return =
-      sp_blocking_write(port, command_buf, command_len, 1000);
+      sp_blocking_write(port, command_buf, command_len, 200);
 
   return 0;
 }
@@ -120,9 +145,10 @@ int serial_send_at_command(struct sp_port *port,
 int serial_read_at_command(struct sp_port *port,
                            const struct CommandRequest *command,
                            struct CommandResult *result) {
-  char buf[2000] = {};
+  char buf[BUFSIZE] = {};
 
-  enum sp_return sp_return = sp_blocking_read(port, buf, sizeof(buf), 1000);
+  enum sp_return sp_return =
+      sp_blocking_read(port, buf, sizeof(buf), command->timeout);
   buf[sizeof(buf) - 1] = '\0';
 
   enum ParseResult parse_result = parse_command(command, result, buf);

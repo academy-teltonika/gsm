@@ -1,32 +1,8 @@
 #include "command.h"
 #include "at_commands.h"
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-#define AT_CMD_BASIC(x) [AT_CMD_##x] = #x
-#define AT_CMD_EXTENDED(x) [AT_CMD_ATp##x] = "AT+" #x
-
-const char *g_at_command_strings[_AT_CMD_COUNT] = {
-    // General
-    AT_CMD_BASIC(AT),
-    AT_CMD_BASIC(ATI),
-
-    // Network
-    AT_CMD_EXTENDED(COPS),
-    AT_CMD_EXTENDED(QNWINFO),
-    AT_CMD_EXTENDED(QENG),
-
-    // Phonebook
-    AT_CMD_EXTENDED(CNUM),
-    AT_CMD_EXTENDED(CPBS),
-    AT_CMD_EXTENDED(CPBR),
-    AT_CMD_EXTENDED(CPBW),
-
-    // SMS
-    AT_CMD_EXTENDED(CSMS),
-    AT_CMD_EXTENDED(CMGF),
-    AT_CMD_EXTENDED(CMGS),
-};
 
 int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines) {
   if (array_char_ptr_reserve(&payload->lines, max_lines)) {
@@ -47,6 +23,8 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
   result->free_response = NULL;
 
   struct AtCmdMetadata metadata = g_at_cmd_metadata[command];
+  assert(metadata.timeout > 0);
+  request->timeout = metadata.timeout;
   request->format_args = metadata.format_args;
   request->parse_response = metadata.parse_response;
 
@@ -65,14 +43,14 @@ void CommandResult_free(struct CommandResult *result) {
     if (result->free_response != NULL) {
 #ifdef PARSER_DEBUG
       printf("Freeing %s response internal allocations\n",
-             g_at_command_strings[result->cmd]);
+             g_at_cmd_metadata[result->cmd].command_string);
 #endif
       result->free_response(result);
     }
 
 #ifdef PARSER_DEBUG
     printf("Freeing %s response external allocation\n",
-           g_at_command_strings[result->cmd]);
+           g_at_cmd_metadata[result->cmd].command_string);
 #endif
     free(result->response);
   }

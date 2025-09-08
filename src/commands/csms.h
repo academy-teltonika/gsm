@@ -30,5 +30,5 @@ struct AtCmdArgsCSMS {
 enum ParseResult parse_at_cmd_csms(const struct CommandRequest *command,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
-enum FormatResult format_args_at_cmd_csms(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_csms(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);

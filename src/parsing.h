@@ -12,6 +12,7 @@
 
 #include "command.h"
 #include "parse_result.h"
+#include "at_commands.h"
 
 
 extern const char *ParseResult_messages[];
@@ -20,8 +21,8 @@ extern enum ParseResult g_parse_result;
 enum ParseResult parse_begin(char *line);
 enum ParseResult parse_finish();
 
+enum ParseResult check_response(const char *header);
 enum ParseResult check_string(const char *str, const char *delimiters);
-enum ParseResult check_header(const char *header);
 enum ParseResult skip_string();
 enum ParseResult skip_int();
 
@@ -41,9 +42,13 @@ size_t get_token_count(const char *str);
 #define REQUIRED(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (g_parse_result != PARSE_RESULT_FOUND) {                                  \
-    printf("Error while parsing REQUIRED field: %s\n",                         \
-           ParseResult_messages[g_parse_result]);                              \
-    assert(false);                                                             \
+    if (!(g_parse_result == PARSE_RESULT_FOUND_RESULT_OK ||                    \
+          g_parse_result == PARSE_RESULT_FOUND_RESULT_ERR)) {                  \
+      printf("Error while parsing REQUIRED field: %s\n",                       \
+             ParseResult_messages[g_parse_result]);                            \
+      assert(false);                                                           \
+    }                                                                          \
+    break;                                                                     \
   }
 #endif
 
@@ -59,9 +64,13 @@ size_t get_token_count(const char *str);
   g_parse_result = parse_fn;                                                   \
   if (g_parse_result != PARSE_RESULT_FOUND &&                                  \
       g_parse_result != PARSE_RESULT_END_OF_LINE) {                            \
-    printf("Error while parsing OPTIONAL field: %s\n",                         \
-           ParseResult_messages[g_parse_result]);                              \
-    assert(false);                                                             \
+    if (!(g_parse_result == PARSE_RESULT_FOUND_RESULT_OK ||                    \
+          g_parse_result == PARSE_RESULT_FOUND_RESULT_ERR)) {                  \
+      printf("Error while parsing OPTIONAL field: %s\n",                       \
+             ParseResult_messages[g_parse_result]);                            \
+      assert(false);                                                           \
+    }                                                                          \
+    break;                                                                     \
   }
 #endif
 
@@ -77,7 +86,7 @@ size_t get_token_count(const char *str);
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error starting line parse: %s\n",                                  \
            ParseResult_messages[g_parse_result]);                              \
-    assert(false);                                                             \
+    assert(false);                                                                     \
   }
 #endif
 
@@ -93,7 +102,7 @@ size_t get_token_count(const char *str);
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error finishing line parse: %s\n",                                 \
            ParseResult_messages[g_parse_result]);                              \
-    assert(false);                                                             \
+    assert(false);                                                                     \
   }
 #endif
 
@@ -111,4 +120,5 @@ size_t get_token_count(const char *str);
   get_int(&response->path.field_name, #field_name)
 #define INT_HEX(response, path, field_name)                                    \
   get_int_hex(&response->path.field_name, #field_name)
-#define HEADER(request) check_header(g_at_command_strings[request->cmd] + 2)
+#define HEADER(request)                                                        \
+    check_response(g_at_cmd_metadata[request->cmd].command_string)
