@@ -60,36 +60,37 @@ enum ParseResult parse_finish_g() {
   return ret;
 }
 
-enum ParseResult get_list_member_g(char **token) {
-  if (token == NULL) {
+enum ParseResult get_list_member(char **line, char **member_token) {
+  if (member_token == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  *token = strtok_r(NULL, "(", &g_parser_state);
-  if (*token == NULL) {
+  *member_token = strtok_r(NULL, "(", line);
+  if (*member_token == NULL) {
     return PARSE_RESULT_FAILED_TO_FIND_LIST_MEMBER_START;  
   }
-  *token = strtok_r(NULL, ")", &g_parser_state);
-  if (*token == NULL) {
+  *member_token = strtok_r(NULL, ")", line);
+  if (*member_token == NULL) {
     return PARSE_RESULT_FAILED_TO_FIND_LIST_MEMBER_END;  
   }
 #ifdef PARSER_DEBUG
-  printf("Get list token: [%s]", *token);
+  printf("Get list member token: [%s]\n", *member_token);
 #endif
 
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult check_list_end(const char *delimiter) {
+enum ParseResult get_list_member_g(char **member_token) {
+  return get_list_member(&g_parser_state, member_token);
+}
+
+enum ParseResult check_list_end(const char *line, const char *delimiter) {
   if (delimiter == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
   if (g_parser_state == NULL) {
     return PARSE_RESULT_FOUND;
   }
-  bool found = strncmp(g_parser_state, delimiter, strlen(delimiter)) == 0;
-#ifdef PARSER_DEBUG
-  printf("Check list end parser state: [%s]", g_parser_state);
-#endif
+  bool found = strncmp(line, delimiter, strlen(delimiter)) == 0;
   if (found) {
     return PARSE_RESULT_FOUND;
   } else {
@@ -97,11 +98,15 @@ enum ParseResult check_list_end(const char *delimiter) {
   }
 }
 
-enum ParseResult check_string_g(const char *str, const char *delimiters) {
+enum ParseResult check_list_end_g(const char *delimiter) {
+  return check_list_end(g_parser_state, delimiter);
+}
+
+enum ParseResult check_string(char **line, const char *str, const char *delimiters) {
   if (str == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  char *token_start = strtok_r(NULL, delimiters, &g_parser_state);
+  char *token_start = strtok_r(NULL, delimiters, line);
 #ifdef PARSER_DEBUG
   printf(
       "Check string token: [%s] (len=%i) |> Comparing against: [%s] (len=%i)\n",
@@ -117,24 +122,28 @@ enum ParseResult check_string_g(const char *str, const char *delimiters) {
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult check_result(const char *str) {
+enum ParseResult check_string_g(const char *str, const char *delimiters) {
+  return check_string(&g_parser_state, str, delimiters);
+}
+
+enum ParseResult check_result(const char *line) {
 #ifdef PARSER_DEBUG
   printf("Check result str: [%s] (len=%i)\n",
-         str, strlen(str));
+         line, strlen(line));
 #endif
-  if (str == NULL) {
+  if (line == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  if (strncmp(str, "OK", PARSING_MAX_FIELD_LEN) == 0) {
+  if (strncmp(line, "OK", PARSING_MAX_FIELD_LEN) == 0) {
     return PARSE_RESULT_OK;
-  } else if (strncmp(str, "ERROR", PARSING_MAX_FIELD_LEN) == 0) {
+  } else if (strncmp(line, "ERROR", PARSING_MAX_FIELD_LEN) == 0) {
     return PARSE_RESULT_FOUND_ERR;
   } else {
     return PARSE_RESULT_RESULT_NOT_FOUND;
   }
 }
 
-enum ParseResult check_header_g(const char *header) {
+enum ParseResult check_header(char **line, const char *header) {
   if (header == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
@@ -157,12 +166,17 @@ enum ParseResult check_header_g(const char *header) {
     return PARSE_RESULT_FOUND;
 }
 
+enum ParseResult check_header_g(const char *header) {
+  return check_header(&g_parser_state, header);
+}
+
 // TODO: Test empty string tokens.
-enum ParseResult get_string_g(struct Field *field, const char *field_name) {
+enum ParseResult get_string(char **line, struct Field *field,
+                            const char *field_name) {
   if (field == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  char *token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, &g_parser_state);
+  char *token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
 #ifdef PARSER_DEBUG
   printf("Get str token  : [%s]\n", token_start);
  #endif
@@ -185,11 +199,16 @@ enum ParseResult get_string_g(struct Field *field, const char *field_name) {
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult get_int_base_g(struct Field *field, const char *field_name, int base) {
+enum ParseResult get_string_g(struct Field *field, const char *field_name) {
+  return get_string(&g_parser_state, field, field_name);
+}
+
+enum ParseResult get_int_base(char **line, struct Field *field,
+                              const char *field_name, int base) {
   if (field == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  char *token_start = strtok_r(NULL, INT_TOKEN_DELIMITERS, &g_parser_state);
+  char *token_start = strtok_r(NULL, INT_TOKEN_DELIMITERS, line);
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
@@ -206,6 +225,10 @@ enum ParseResult get_int_base_g(struct Field *field, const char *field_name, int
   return PARSE_RESULT_FOUND;
 }
 
+enum ParseResult get_int_base_g(struct Field *field, const char *field_name, int base) {
+  return get_int_base(&g_parser_state, field, field_name, base);
+}
+
 enum ParseResult get_int_g(struct Field *value, const char *field_name) {
   return get_int_base_g(value, field_name, 10);
 }
@@ -214,8 +237,16 @@ enum ParseResult get_int_hex_g(struct Field *value, const char *field_name) {
   return get_int_base_g(value, field_name, 16);
 }
 
-enum ParseResult skip_string_g() {
-  char *token = strtok_r(NULL, STRING_TOKEN_DELIMITERS, &g_parser_state);
+enum ParseResult get_int(char **line, struct Field *value, const char *field_name) {
+  return get_int_base(line, value, field_name, 10);
+}
+
+enum ParseResult get_int_hex(char **line, struct Field *value, const char *field_name) {
+  return get_int_base(line, value, field_name, 16);
+}
+
+enum ParseResult skip_string(char **line) {
+  char *token = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
 #ifdef PARSER_DEBUG
   printf("Skip str token : [%s]\n", token);
 #endif
@@ -226,8 +257,12 @@ enum ParseResult skip_string_g() {
   return PARSE_RESULT_FOUND;
 }
 
-enum ParseResult skip_int_g() {
-  char *token = strtok_r(NULL, INT_TOKEN_DELIMITERS, &g_parser_state);
+enum ParseResult skip_string_g() {
+  return skip_string(&g_parser_state);
+}
+
+enum ParseResult skip_int(char **line) {
+  char *token = strtok_r(NULL, INT_TOKEN_DELIMITERS, line);
 #ifdef PARSER_DEBUG
   printf("Skip int token : [%s]\n", token);
 #endif
@@ -238,12 +273,16 @@ enum ParseResult skip_int_g() {
   return PARSE_RESULT_FOUND;
 }
 
-size_t get_token_count(const char *str) {
+enum ParseResult skip_int_g(char **line) {
+  return skip_int(&g_parser_state);
+}
+
+size_t get_token_count(const char *line) {
   size_t token_count = 0;
 
   char *token_start;
   while (true) {
-    token_start = strpbrk(str, TOKEN_COUNTING_DELIMITERS);
+    token_start = strpbrk(line, TOKEN_COUNTING_DELIMITERS);
     if (token_start == NULL) {
       break;
     }
