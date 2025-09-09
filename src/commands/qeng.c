@@ -25,11 +25,11 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
       ALLOC_RESPONSE(result, struct AtCmdResponseQENG, free_response);
       struct AtCmdResponseQENG *response = result->response;
       BEGIN(payload->lines.arr[0]);
-      REQUIRED(skip_string()); // +QENG
-      REQUIRED(skip_string()); // "Servingcell"
+      REQUIRED(skip_string_g()); // +QENG
+      REQUIRED(skip_string_g()); // "Servingcell"
       REQUIRED(STR(response, write, state));
       // TODO: Check if LTE or WCDMA;
-      REQUIRED(skip_string()); // "LTE" or "WCDMA"
+      REQUIRED(skip_string_g()); // "LTE" or "WCDMA"
       REQUIRED(STR(response, write, is_tdd));
       REQUIRED(INT(response, write, mcc));
       REQUIRED(INT(response, write, mnc));
@@ -47,8 +47,8 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
       REQUIRED(INT(response, write, srxlev));
       // TODO: There are extra fields returned from the modem for some reason.
       // Was I not using the correct datasheet?
-      REQUIRED(skip_int());
-      REQUIRED(skip_int());
+      REQUIRED(skip_int_g());
+      REQUIRED(skip_int_g());
       FINISH();
     }
     break;

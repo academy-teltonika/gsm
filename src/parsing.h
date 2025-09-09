@@ -18,17 +18,21 @@
 extern const char *ParseResult_messages[];
 extern enum ParseResult g_parse_result;
 
-enum ParseResult parse_begin(char *line);
-enum ParseResult parse_finish();
+enum ParseResult parse_begin_g(char *line);
+enum ParseResult parse_finish_g();
 
-enum ParseResult check_response(const char *header);
-enum ParseResult check_string(const char *str, const char *delimiters);
-enum ParseResult skip_string();
-enum ParseResult skip_int();
+enum ParseResult check_result(const char *str);
 
-enum ParseResult get_string(struct Field *field, const char *field_name);
-enum ParseResult get_int(struct Field *field, const char *field_name);
-enum ParseResult get_int_hex(struct Field *field, const char *field_name);
+enum ParseResult check_header_g(const char *header);
+enum ParseResult check_string_g(const char *str, const char *delimiters);
+enum ParseResult skip_string_g();
+enum ParseResult skip_int_g();
+
+enum ParseResult check_list_end(const char *delimiter);
+enum ParseResult get_list_member_g(char **token);
+enum ParseResult get_string_g(struct Field *field, const char *field_name);
+enum ParseResult get_int_g(struct Field *field, const char *field_name);
+enum ParseResult get_int_hex_g(struct Field *field, const char *field_name);
 
 size_t get_token_count(const char *str);
 
@@ -42,13 +46,9 @@ size_t get_token_count(const char *str);
 #define REQUIRED(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (g_parse_result != PARSE_RESULT_FOUND) {                                  \
-    if (!(g_parse_result == PARSE_RESULT_FOUND_RESULT_OK ||                    \
-          g_parse_result == PARSE_RESULT_FOUND_RESULT_ERR)) {                  \
-      printf("Error while parsing REQUIRED field: %s\n",                       \
-             ParseResult_messages[g_parse_result]);                            \
-      assert(false);                                                           \
-    }                                                                          \
-    break;                                                                     \
+    printf("Error while parsing REQUIRED field: %s\n",                         \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
   }
 #endif
 
@@ -56,33 +56,31 @@ size_t get_token_count(const char *str);
 #define OPTIONAL(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (g_parse_result != PARSE_RESULT_FOUND &&                                  \
-      g_parse_result != PARSE_RESULT_END_OF_LINE) {                            \
+      g_parse_result != PARSE_RESULT_END_OF_LINE &&                            \
+      g_g_parse_result != PARSE_NOPARSE_RESULT_NO_MATCH) {                     \
     break;                                                                     \
   }
 #else
 #define OPTIONAL(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (g_parse_result != PARSE_RESULT_FOUND &&                                  \
-      g_parse_result != PARSE_RESULT_END_OF_LINE) {                            \
-    if (!(g_parse_result == PARSE_RESULT_FOUND_RESULT_OK ||                    \
-          g_parse_result == PARSE_RESULT_FOUND_RESULT_ERR)) {                  \
-      printf("Error while parsing OPTIONAL field: %s\n",                       \
-             ParseResult_messages[g_parse_result]);                            \
-      assert(false);                                                           \
-    }                                                                          \
-    break;                                                                     \
+      g_parse_result != PARSE_RESULT_END_OF_LINE &&                            \
+      g_parse_result != PARSE_RESULT_NO_MATCH) {                               \
+    printf("Error while parsing OPTIONAL field: %s\n",                         \
+           ParseResult_messages[g_parse_result]);                              \
+    assert(false);                                                             \
   }
 #endif
 
 #ifndef PARSER_DEBUG
 #define BEGIN(line)                                                            \
-  g_parse_result = parse_begin(line);                                          \
+  g_parse_result = parse_begin_g(line);                                          \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     break;                                                                     \
   }
 #else
 #define BEGIN(line)                                                            \
-  g_parse_result = parse_begin(line);                                          \
+  g_parse_result = parse_begin_g(line);                                          \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error starting line parse: %s\n",                                  \
            ParseResult_messages[g_parse_result]);                              \
@@ -92,13 +90,13 @@ size_t get_token_count(const char *str);
 
 #ifndef PARSER_DEBUG
 #define FINISH()                                                               \
-  g_parse_result = parse_finish();                                             \
+  g_parse_result = parse_finish_g();                                             \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     break;                                                                     \
   }
 #else
 #define FINISH()                                                               \
-  g_parse_result = parse_finish();                                             \
+  g_parse_result = parse_finish_g();                                             \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error finishing line parse: %s\n",                                 \
            ParseResult_messages[g_parse_result]);                              \
@@ -114,11 +112,17 @@ size_t get_token_count(const char *str);
   }                                                                            \
   result->free_response = free_fn
 
+#define CHECK_RESULT_LINE(line)                                                \
+  if (payload->lines.len > 0) {                                                \
+    g_parse_result = check_result(payload->lines.arr[line]);                   \
+  }
+
 #define STR(response, path, field_name)                                        \
-  get_string(&response->path.field_name, #field_name)
+  get_string_g(&response->path.field_name, #field_name)
 #define INT(response, path, field_name)                                        \
-  get_int(&response->path.field_name, #field_name)
+  get_int_g(&response->path.field_name, #field_name)
 #define INT_HEX(response, path, field_name)                                    \
-  get_int_hex(&response->path.field_name, #field_name)
+  get_int_hex_g(&response->path.field_name, #field_name)
 #define HEADER(request)                                                        \
-    check_response(g_at_cmd_metadata[request->cmd].command_string)
+  check_header_g(g_at_cmd_metadata[request->cmd].command_string)
+

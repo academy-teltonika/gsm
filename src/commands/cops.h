@@ -6,10 +6,21 @@ struct AtCmdArgsCOPS {
   // TODO: unimplemented.
 };
 
+struct AtCmdCOPSOperator {
+  struct Field stat;
+  struct Field oper_long;
+  struct Field oper_short;
+  struct Field oper_numeric;
+  struct Field Act;
+};
+
 struct AtCmdResponseCOPS {
   union {
     struct {
-      // TODO: unimplemented.
+      struct AtCmdCOPSOperator *operators;
+      struct AtCmdCOPSOperator operators_len;
+      struct Field supported_modes;
+      struct Field supported_formats;
     } test;
     // Read.
     struct {

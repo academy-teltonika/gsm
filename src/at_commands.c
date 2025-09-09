@@ -9,6 +9,8 @@
 #include "commands/csms.h"
 #include "commands/cmgf.h"
 #include "commands/cnum.h"
+#include "commands/qsimstat.h"
+#include "commands/qinistat.h"
 
 const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     // General
@@ -19,6 +21,20 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     [AT_CMD_ATI] =
         {
             .command_string = "ATI",
+        },
+
+    // SIM
+    [AT_CMD_ATpQSIMSTAT] =
+        {
+            .command_string = "AT+QSIMSTAT",
+            .parse_response = parse_at_cmd_qsimstat,
+            .timeout = 300,
+        },
+    [AT_CMD_ATpQINISTAT] =
+        {
+            .command_string = "AT+QINISTAT",
+            .parse_response = parse_at_cmd_qinistat,
+            .timeout = 300,
         },
 
     // Network

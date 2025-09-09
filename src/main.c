@@ -25,6 +25,23 @@ int main(int argc, char *argv[]) {
   struct CommandRequest request;
   struct CommandResult result;
 
+  command_init(&request, &result, AT_CMD_ATpCOPS, CMD_EXEC_TYPE_READ, NULL);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+  command_init(&request, &result, AT_CMD_ATpCOPS, CMD_EXEC_TYPE_TEST, NULL);
+  request.timeout = 60000;
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+  command_init(&request, &result, AT_CMD_ATpQINISTAT, CMD_EXEC_TYPE_EXECUTE, NULL);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
+  command_init(&request, &result, AT_CMD_ATpQSIMSTAT, CMD_EXEC_TYPE_READ, NULL);
+  serial_execute_command(port, &request, &result);
+  CommandResult_free(&result);
+
   command_init(&request, &result, AT_CMD_ATpQNWINFO, CMD_EXEC_TYPE_EXECUTE,
                NULL);
   serial_execute_command(port, &request, &result);
@@ -82,7 +99,6 @@ int main(int argc, char *argv[]) {
   command_init(&request, &result, AT_CMD_ATpCNUM, CMD_EXEC_TYPE_EXECUTE, NULL);
   serial_execute_command(port, &request, &result);
   CommandResult_free(&result);
-
 
   sp_close(port);
   sp_free_port(port);

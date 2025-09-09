@@ -1,13 +1,16 @@
-# GSM - AT Command parser and executor
+# GSM - AT Command executor and response parser
 
-### Commands implemented:
-- [partially] AT+QENG
-- [partially] AT+QNWINFO
-- [partially] AT+COPS
-- [partially] AT+CNUM
-- [partially] AT+CPBS
-- [partially] AT+CSMS
-- [partially] AT+CMGS
+### Commands (partially) implemented:
+- AT+QINISTAT
+- AT+QSIMSTAT
+- AT+QENG
+- AT+QNWINFO
+- AT+COPS
+- AT+CNUM
+- AT+CPBS
+- AT+CMGF
+- AT+CSMS
+- AT+CMGS
 
 ### Dependencies
 - sigrok libserialport
@@ -27,14 +30,25 @@ cmake --toolchain arm_toolchain.cmake -B build .
 cmake --build build/
 ```
 
+### Objecvives
+- [x] Read current operator.
+- [x] Read connection status.
+- [x] Read current band.
+- [x] Read connected cell tower.
+- [ ] Read all available cell towers.
+- [ ] Read APN.
+- [x] Read phone number.
+- [x] Read MCC, MNC, CELL ID, LOCAL AREA CODE, PHYSICAL CELL ID.
+- [ ] Read current operator.
+- [ ] Read all available operators.
+- [x] Send SMS messages.
+- [ ] Implement a command queue.
+
 ### TODO:
 - [x] Handle parsing of optional fields.
 - [ ] Handle parsing of list type fields.
-- [ ] Implement all AT commands required for the task.
-- [ ] Command queuing.
-- [ ] SMS functionality.
 - [ ] Command variant handling for different modems.
-- [ ] Improve error handling and memory management.
+- [x] Improve error handling and memory management.
 - [ ] Improve parser debugging capabilities.
 - [ ] Improve project build process.
 

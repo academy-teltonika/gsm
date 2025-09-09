@@ -20,7 +20,7 @@ enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *request,
     break;
   case CMD_EXEC_TYPE_WRITE:
     BEGIN(payload->lines.arr[0]);
-    REQUIRED(check_string("> ", "\r\n"));
+    REQUIRED(check_string_g("> ", "\r\n"));
     FINISH();
     break;
   case CMD_EXEC_TYPE_RAW:
