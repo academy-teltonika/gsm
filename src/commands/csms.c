@@ -8,8 +8,7 @@ static void free_response(struct CommandResult *result) {
     Field_free(&response->read.service);
     break;
   default:
-    // TODO. FIX
-    // assert(false); 
+    assert(false); 
   }
 }
 
@@ -26,14 +25,14 @@ enum ParseResult parse_at_cmd_csms(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCSMS, NULL);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCSMS, NULL);
     response = result->response;
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(HEADER(request));
     REQUIRED(INT(response, write, mt));
     REQUIRED(INT(response, write, mo));
     REQUIRED(INT(response, write, bm));
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.
@@ -42,14 +41,14 @@ enum ParseResult parse_at_cmd_csms(const struct CommandRequest *request,
   return g_parse_result;
 }
 
-enum FormatResult format_args_at_cmd_csms(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_csms(const struct CommandRequest *request, char *buf,
                                            size_t buf_len) {
-  const struct AtCmdArgsCSMS *cmd_args = args;
-  if (!Field_integer_is_set(&cmd_args->service)) {
+  const struct AtCmdArgsCSMS *args = request->args;
+  if (!Field_integer_is_set(&args->service)) {
     return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
   }
 
-  int n_written = snprintf(buf, buf_len, "%i", cmd_args->service.value_int);
+  int n_written = snprintf(buf, buf_len, "%i", args->service.value_int);
   enum FormatResult format_result = check_snprinft_result(buf_len, n_written);
   if (format_result != FORMAT_RESULT_OK) {
     return format_result;

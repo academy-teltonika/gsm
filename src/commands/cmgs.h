@@ -13,11 +13,11 @@ struct AtCmdResponseCMGS {
 struct AtCmdArgsCMGS {
   struct Field da;
   struct Field toda;
-  struct Field message;
+  struct Field sms_text;
 };
 
 enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *command,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
-enum FormatResult format_args_at_cmd_cmgs(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_cmgs(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);

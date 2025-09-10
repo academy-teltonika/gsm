@@ -38,7 +38,7 @@ struct AtCmdResponseQENG {
 enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
-enum FormatResult format_args_at_cmd_qeng(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);
 
 // void debug_print(struct at_cmd_response_qeng *response);

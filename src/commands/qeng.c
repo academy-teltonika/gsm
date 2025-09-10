@@ -10,6 +10,7 @@ static void free_response(struct CommandResult *result) {
 enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload) {
+  struct AtCmdResponseQENG *response;
   struct AtCmdArgsQENG *args = command->args;
 
   switch (command->exec_type) {
@@ -22,14 +23,13 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
       assert(false);
     }
     if (strcmp(args->cell_type.value_string, "\"servingcell\"") == 0) {
-      ALLOC_RESPONSE(result, struct AtCmdResponseQENG, free_response);
-      struct AtCmdResponseQENG *response = result->response;
-      BEGIN(payload->lines.arr[0]);
-      REQUIRED(skip_string()); // +QENG
-      REQUIRED(skip_string()); // "Servingcell"
+      ALLOC_RESPONSE(result, response, struct AtCmdResponseQENG, free_response);
+      BEGIN_LINE_PARSE(payload->lines.arr[0]);
+      REQUIRED(skip_string_g()); // +QENG
+      REQUIRED(skip_string_g()); // "Servingcell"
       REQUIRED(STR(response, write, state));
       // TODO: Check if LTE or WCDMA;
-      REQUIRED(skip_string()); // "LTE" or "WCDMA"
+      REQUIRED(skip_string_g()); // "LTE" or "WCDMA"
       REQUIRED(STR(response, write, is_tdd));
       REQUIRED(INT(response, write, mcc));
       REQUIRED(INT(response, write, mnc));
@@ -47,9 +47,9 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
       REQUIRED(INT(response, write, srxlev));
       // TODO: There are extra fields returned from the modem for some reason.
       // Was I not using the correct datasheet?
-      REQUIRED(skip_int());
-      REQUIRED(skip_int());
-      FINISH();
+      REQUIRED(skip_int_g());
+      REQUIRED(skip_int_g());
+      FINISH_LINE_PARSE();
     }
     break;
   default:
@@ -59,15 +59,15 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
   return g_parse_result;
 }
 
-enum FormatResult format_args_at_cmd_qeng(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request, char *buf,
                                           size_t buf_len) {
-  const struct AtCmdArgsQENG *cmd_args = args;
-  if (!Field_string_is_set(&cmd_args->cell_type)) {
+  const struct AtCmdArgsQENG *args = request->args;
+  if (!Field_string_is_set(&args->cell_type)) {
     return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
   }
 
   int n_written =
-      snprintf(buf, buf_len, "%s", cmd_args->cell_type.value_string);
+      snprintf(buf, buf_len, "%s", args->cell_type.value_string);
   enum FormatResult format_result = check_snprinft_result(buf_len, n_written);
   if (format_result != FORMAT_RESULT_OK) {
     return format_result;

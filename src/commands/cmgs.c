@@ -1,6 +1,8 @@
 #include "commands/cmgs.h"
 #include "command.h"
+#include "formatting.h"
 #include "parsing.h"
+#include <assert.h>
 #include <stdio.h>
 
 enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *request,
@@ -17,16 +19,16 @@ enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    BEGIN(payload->lines.arr[0]);
-    if (Field_string_is_set(&args->message)) {
-      ALLOC_RESPONSE(result, struct AtCmdResponseCMGS, NULL);
-      response = result->response;
-      REQUIRED(HEADER(request));
-      REQUIRED(INT(response, write, mr));
-    } else if (Field_string_is_set(&args->da)) {
-      REQUIRED(check_string("> ", "\r\n"));
-    }
-    FINISH();
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
+    REQUIRED(check_string_g("> ", "\r\n"));
+    FINISH_LINE_PARSE();
+    break;
+  case CMD_EXEC_TYPE_RAW:
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCMGS, NULL);
+    REQUIRED(HEADER(request));
+    REQUIRED(INT(response, write, mr));
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.
@@ -35,24 +37,32 @@ enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *request,
   return g_parse_result;
 }
 
-enum FormatResult format_args_at_cmd_cmgs(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_cmgs(const struct CommandRequest *request, char *buf,
                                           size_t buf_len) {
-  const struct AtCmdArgsCMGS *cmd_args = args;
+  const struct AtCmdArgsCMGS *args = request->args;
   int n_written;
   enum FormatResult format_result;
-  if (Field_string_is_set(&cmd_args->message)) {
-    n_written = snprintf(buf, buf_len, "%s\x1A", cmd_args->message.value_string);
-    format_result = check_snprinft_result(buf_len, n_written);
-  } else if (Field_string_is_set(&cmd_args->da)) {
-    n_written = snprintf(buf, buf_len, "%s", cmd_args->da.value_string);
-    format_result = check_snprinft_result(buf_len, n_written);
-  } else {
-    return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
+  switch (request->exec_type) {
+  case CMD_EXEC_TYPE_RAW:
+    if (Field_string_is_set(&args->sms_text)) {
+      n_written = snprintf(buf, buf_len, "%s\x1A", args->sms_text.value_string);
+      format_result = check_snprinft_result(buf_len, n_written);
+    } else {
+      return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
+    }
+  break;
+  case CMD_EXEC_TYPE_WRITE:
+    if (Field_string_is_set(&args->da)) {
+      n_written = snprintf(buf, buf_len, "%s", args->da.value_string);
+      format_result = check_snprinft_result(buf_len, n_written);
+    } else {
+      return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
+    }
+    break;
+  default:
+    // Should not happen.
+    assert(false);
   }
 
-  if (format_result != FORMAT_RESULT_OK) {
-    return format_result;
-  }
-
-  return FORMAT_RESULT_OK;
+  return format_result;
 }

@@ -24,5 +24,5 @@ enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload);
 
-enum FormatResult format_args_at_cmd_cpbs(const void *args, char *buf,
+enum FormatResult format_args_at_cmd_cpbs(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);
