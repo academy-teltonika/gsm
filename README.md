@@ -39,16 +39,16 @@ cmake --build build/
 - [ ] Read APN.
 - [x] Read phone number.
 - [x] Read MCC, MNC, CELL ID, LOCAL AREA CODE, PHYSICAL CELL ID.
-- [ ] Read current operator.
-- [ ] Read all available operators.
+- [x] Read current operator.
+- [x] Read all available operators.
 - [x] Send SMS messages.
 - [ ] Implement a command queue.
 
 ### TODO:
 - [x] Handle parsing of optional fields.
-- [ ] Handle parsing of list type fields.
+- [x] Handle parsing of list type fields.
 - [ ] Command variant handling for different modems.
-- [x] Improve error handling and memory management.
+- [ ] Improve error handling and fix at least 1 memory bug :P
 - [ ] Improve parser debugging capabilities.
 - [ ] Improve project build process.
 
