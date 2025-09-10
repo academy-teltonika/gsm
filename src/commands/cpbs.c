@@ -16,14 +16,13 @@ enum ParseResult parse_at_cmd_cpbs(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_READ:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCPBS, free_response);
-    response = result->response;
-    BEGIN(payload->lines.arr[0]);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCPBS, free_response);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(HEADER(request));
     REQUIRED(STR(response, read, storage));
     REQUIRED(INT(response, read, used));
     REQUIRED(INT(response, read, total));
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   case CMD_EXEC_TYPE_WRITE:
     // No response.

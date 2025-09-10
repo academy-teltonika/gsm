@@ -1,6 +1,7 @@
 #include "parsing.h"
 #include "command.h"
 #include "parse_result.h"
+#include <stddef.h>
 #include <string.h>
 
 #define PARSING_MAX_FIELD_LEN 1024
@@ -64,13 +65,14 @@ enum ParseResult get_list_member(char **line, char **member_token) {
   if (member_token == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  *member_token = strtok_r(NULL, "(", line);
-  if (*member_token == NULL) {
-    return PARSE_RESULT_FAILED_TO_FIND_LIST_MEMBER_START;  
+  char *list_member_opening = strchr(*line, '(');
+  if (list_member_opening == NULL) {
+    return PARSE_RESULT_MALFORMED_LIST;
   }
-  *member_token = strtok_r(NULL, ")", line);
+  *line = list_member_opening;
+  *member_token = strtok_r(NULL, "()", line);
   if (*member_token == NULL) {
-    return PARSE_RESULT_FAILED_TO_FIND_LIST_MEMBER_END;  
+    return PARSE_RESULT_MALFORMED_LIST;  
   }
 #ifdef PARSER_DEBUG
   printf("Get list member token: [%s]\n", *member_token);
@@ -277,17 +279,68 @@ enum ParseResult skip_int_g(char **line) {
   return skip_int(&g_parser_state);
 }
 
-size_t get_token_count(const char *line) {
-  size_t token_count = 0;
-
-  char *token_start;
-  while (true) {
-    token_start = strpbrk(line, TOKEN_COUNTING_DELIMITERS);
-    if (token_start == NULL) {
-      break;
-    }
-    token_count++;
+enum ParseResult count_list_members(const char *line,
+                                    const char *list_end_delimiter,
+                                    size_t *count) {
+  if (line == NULL) {
+    return PARSE_RESULT_VALUE_NOT_SET;
   }
+  const char *list_end = NULL;
+  if (list_end_delimiter != NULL) {
+    list_end = strstr(line, list_end_delimiter);
+    if (list_end == NULL) {
+      return PARSE_RESULT_UNTERMINATED_LIST;
+    }
+  } else {
+    list_end = line + strlen(line);
+  }
+
+  *count = 0;
+  bool list_member_opened = false;
+  for (int i = 0; (line + i) != list_end; i++) {
+    const char c = line[i];
+    switch (c) {
+      case '(':
+        if (!list_member_opened) {
+          list_member_opened = true;
+        } else {
+          return PARSE_RESULT_MALFORMED_LIST;
+        }
+        break;
+      case ')':
+        if (list_member_opened) {
+          list_member_opened = false;
+          (*count)++;
+        } else {
+          return PARSE_RESULT_MALFORMED_LIST;
+        }
+        break;
+    }
+  }
+
+#ifdef PARSER_DEBUG
+  printf("Count list members: [%u]\n", *count);
+#endif
+
+  return PARSE_RESULT_FOUND;
+}
+
+enum ParseResult count_list_members_g(const char *list_end_delimiter,
+                                      size_t *count) {
+  return (count_list_members(g_parser_state, list_end_delimiter, count));
+}
+
+  size_t count_tokens(const char *line) {
+    size_t token_count = 0;
+
+    char *token_start;
+    while (true) {
+      token_start = strpbrk(line, TOKEN_COUNTING_DELIMITERS);
+      if (token_start == NULL) {
+        break;
+      }
+      token_count++;
+    }
 #ifdef PARSER_DEBUG
   printf("Token count : [%i]\n", token_count);
 #endif

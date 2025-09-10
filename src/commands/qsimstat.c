@@ -12,14 +12,14 @@ enum ParseResult parse_at_cmd_qsimstat(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_READ:
-    ALLOC_RESPONSE(result, struct AtCmdResponseQSIMSTAT, NULL);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseQSIMSTAT, NULL);
     response = result->response;
 
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(HEADER(request));
     REQUIRED(INT(response, read, enable));
     REQUIRED(INT(response, read, insertedstatus));
-    FINISH();
+    FINISH_LINE_PARSE();
     CHECK_RESULT_LINE(1);
     break;
   default:

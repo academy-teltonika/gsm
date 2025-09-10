@@ -5,14 +5,14 @@
 #include <stdlib.h>
 
 int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines) {
-  if (array_char_ptr_reserve(&payload->lines, max_lines)) {
+  if (ArrayCharPtr_reserve(&payload->lines, max_lines)) {
     return 1;
   }
   return 0;
 }
 
 void CommandPayload_free(struct CommandPayload *payload) {
-  array_char_ptr_free(&payload->lines);
+  ArrayCharPtr_free(&payload->lines);
 }
 
 int command_init(struct CommandRequest *request, struct CommandResult *result,

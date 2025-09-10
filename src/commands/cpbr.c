@@ -15,12 +15,11 @@ enum ParseResult parse_at_cmd_cpbr(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseCPBR, free_response);
-    response = result->response;
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCPBR, free_response);
 
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     // TODO: Unimplemented.
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.

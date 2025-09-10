@@ -3,6 +3,7 @@
 #include "command.h"
 #include "command_execution.h"
 #include "libserialport.h"
+#include "utils/containers.h"
 
 int main(int argc, char *argv[]) {
   int ret;
@@ -30,8 +31,20 @@ int main(int argc, char *argv[]) {
   CommandResult_free(&result);
 
   command_init(&request, &result, AT_CMD_ATpCOPS, CMD_EXEC_TYPE_TEST, NULL);
-  request.timeout = 60000;
+  request.timeout = 50000;
   serial_execute_command(port, &request, &result);
+
+  #include "commands/cops.h"
+  struct AtCmdResponseCOPS *response = result.response;
+  struct ArrayGeneric operators = response->test.operators;
+  for (int i = 0; i < operators.len; i++) {
+    struct AtCmdCOPSOperator *operator=
+        ArrayGeneric_get(&operators, struct AtCmdCOPSOperator, i);
+      if (Field_string_is_set(&operator->oper_long)) {
+        printf("Name = %s\n", operator->oper_long.value_string);
+      }
+  }
+
   CommandResult_free(&result);
 
   command_init(&request, &result, AT_CMD_ATpQINISTAT, CMD_EXEC_TYPE_EXECUTE, NULL);

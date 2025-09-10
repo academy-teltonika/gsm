@@ -18,15 +18,15 @@ enum ParseResult parse_at_cmd_qnwinfo(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_EXECUTE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseQNWINFO, free_response);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseQNWINFO, free_response);
     response = result->response;
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(HEADER(request));
     REQUIRED(STR(response, execute, Act));
     REQUIRED(STR(response, execute, oper));
     REQUIRED(STR(response, execute, band));
     REQUIRED(INT(response, execute, channel));
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.

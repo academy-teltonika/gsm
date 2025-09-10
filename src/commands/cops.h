@@ -1,6 +1,7 @@
 #pragma once
 
 #include "command.h"
+#include "utils/containers.h"
 
 struct AtCmdArgsCOPS {
   // TODO: unimplemented.
@@ -17,8 +18,7 @@ struct AtCmdCOPSOperator {
 struct AtCmdResponseCOPS {
   union {
     struct {
-      struct AtCmdCOPSOperator *operators;
-      struct AtCmdCOPSOperator operators_len;
+      struct ArrayGeneric operators;
       struct Field supported_modes;
       struct Field supported_formats;
     } test;

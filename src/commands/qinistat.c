@@ -13,13 +13,13 @@ enum ParseResult parse_at_cmd_qinistat(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_EXECUTE:
-    ALLOC_RESPONSE(result, struct AtCmdResponseQINISTAT, NULL);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseQINISTAT, NULL);
     response = result->response;
 
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(HEADER(request));
     REQUIRED(INT(response, execute, status));
-    FINISH();
+    FINISH_LINE_PARSE();
     CHECK_RESULT_LINE(1);
     break;
   default:

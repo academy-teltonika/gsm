@@ -26,19 +26,18 @@ enum ParseResult parse_at_cmd_cnum(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_EXECUTE:
-    BEGIN(line);
+    BEGIN_LINE_PARSE(line);
     REQUIRED(HEADER(request));
 
-    ALLOC_RESPONSE(result, struct AtCmdResponseCNUM, free_response);
-    response = result->response;
-    token_count = get_token_count(line);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCNUM, free_response);
+    token_count = count_tokens(line);
     if (token_count == 4) {
       REQUIRED(STR(response, execute, alpha));
     }
     REQUIRED(STR(response, execute, number));
     REQUIRED(INT(response, execute, type));
 
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.

@@ -19,17 +19,16 @@ enum ParseResult parse_at_cmd_cmgs(const struct CommandRequest *request,
     // TODO: Unimplemented.
     break;
   case CMD_EXEC_TYPE_WRITE:
-    BEGIN(payload->lines.arr[0]);
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
     REQUIRED(check_string_g("> ", "\r\n"));
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   case CMD_EXEC_TYPE_RAW:
-    BEGIN(payload->lines.arr[0]);
-    ALLOC_RESPONSE(result, struct AtCmdResponseCMGS, NULL);
-    response = result->response;
+    BEGIN_LINE_PARSE(payload->lines.arr[0]);
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseCMGS, NULL);
     REQUIRED(HEADER(request));
     REQUIRED(INT(response, write, mr));
-    FINISH();
+    FINISH_LINE_PARSE();
     break;
   default:
     assert(false); // Unsupported.

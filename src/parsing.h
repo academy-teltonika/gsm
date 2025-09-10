@@ -54,7 +54,13 @@ enum ParseResult get_int_hex(char **line, struct Field *field,
                              const char *field_name);
 enum ParseResult get_int_hex_g(struct Field *field, const char *field_name);
 
-size_t get_token_count(const char *line);
+enum ParseResult count_list_members(const char *line,
+                                    const char *list_end_delimiter,
+                                    size_t *count);
+enum ParseResult count_list_members_g(const char *list_end_delimiter,
+                                      size_t *count);
+
+size_t count_tokens(const char *line);
 
 #ifndef PARSER_DEBUG
 #define REQUIRED(parse_fn)                                                     \
@@ -95,14 +101,14 @@ size_t get_token_count(const char *line);
 #endif
 
 #ifndef PARSER_DEBUG
-#define BEGIN(line)                                                            \
+#define BEGIN_LINE_PARSE(line)                                                 \
   do {                                                                         \
     g_parse_result = parse_begin_g(line);                                      \
     if (g_parse_result != PARSE_RESULT_OK) {                                   \
       break;                                                                   \
     }
 #else
-#define BEGIN(line)                                                            \
+#define BEGIN_LINE_PARSE(line)                                                 \
   do {                                                                         \
     g_parse_result = parse_begin_g(line);                                      \
     if (g_parse_result != PARSE_RESULT_OK) {                                   \
@@ -113,7 +119,7 @@ size_t get_token_count(const char *line);
 #endif
 
 #ifndef PARSER_DEBUG
-#define FINISH()                                                               \
+#define FINISH_LINE_PARSE()                                                    \
   g_parse_result = parse_finish_g();                                           \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     break;                                                                     \
@@ -121,7 +127,7 @@ size_t get_token_count(const char *line);
   }                                                                            \
   while (0)
 #else
-#define FINISH()                                                               \
+#define FINISH_LINE_PARSE()                                                    \
   g_parse_result = parse_finish_g();                                           \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
     printf("Error finishing line parse: %s\n",                                 \
@@ -133,13 +139,14 @@ size_t get_token_count(const char *line);
 
 #endif
 
-#define ALLOC_RESPONSE(result, struct_response, free_fn)                       \
+#define ALLOC_RESPONSE(result, response, struct_response, free_fn)             \
   result->response = calloc(1, sizeof(struct_response));                       \
   if (result->response == NULL) {                                              \
     g_parse_result = PARSE_RESULT_OUT_OF_MEMORY;                               \
     break;                                                                     \
   }                                                                            \
-  result->free_response = free_fn
+  result->free_response = free_fn;                                             \
+  response = result->response;
 
 #define CHECK_RESULT_LINE(line)                                                \
   if (payload->lines.len > line) {                                             \
