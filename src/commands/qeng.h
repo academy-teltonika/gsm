@@ -1,18 +1,25 @@
 #pragma once
 
 #include "command.h"
+#include "utils/containers.h"
 
 struct AtCmdArgsQENG {
   struct Field cell_type;
 };
 
-struct AtCmdResponseQENG {
+enum AtCmdQENGMode {
+  AT_CMD_QENG_MODE_LTE,
+  AT_CMD_QENG_MODE_WCDMA,
+};
+
+enum AtCmdQENGCellType {
+  AT_CMD_QENG_CELL_TYPE_SERVINGCELL,
+  AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELLS,
+};
+
+struct AtCmdQENGServingcell {
+  enum AtCmdQENGMode mode;
   union {
-    struct {
-      // TODO: unimplemented.
-    } test;
-    // LTE.
-    // TODO: WCDMA.
     struct {
       struct Field state;
       struct Field mode;
@@ -31,6 +38,93 @@ struct AtCmdResponseQENG {
       struct Field rssi;
       struct Field sinr;
       struct Field srxlev;
+    } lte;
+    struct {
+      // TODO
+    } wcdma;
+  };
+};
+
+enum AtCmdQENGNeighbourcellLTEType {
+  AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA,
+  AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER,
+  AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_WCDMA,
+};
+
+struct AtCmdQENGNeighbourcellLTE {
+  enum AtCmdQENGNeighbourcellLTEType type;
+  union {
+    struct {
+      struct Field earfcn, pcid, rsrq, rsrp, rssi, sinr, srxlev, cell_resel_priority,
+          s_non_intra_search, thresh_serving_low, s_intra_search;
+    } intra;
+    struct {
+      struct Field earfcn, pcid, rsrq, rsrp, rssi, sinr, srxlev,
+          cell_resel_priority, threshX_low, threshX_high;
+    } inter;
+    struct {
+      struct Field uarfcn, cell_resel_priority, thresh_Xhigh, thresh_Xlow, psc,
+          rscp, ecno, srxlev;
+    } wcdma;
+  };
+};
+
+struct AtCmdQENGNeighbourcellLTETest {
+  enum AtCmdQENGNeighbourcellLTEType type;
+  struct {
+    struct Field earcfn, pcid, rsrq, rsrp, rssi, sinr, srxlev,
+        cell_resel_priority;
+  } common;
+  union {
+    struct {
+      struct Field s_non_intra_search, thresh_serving_low, s_intra_search;
+    } intra;
+    struct {
+      struct Field threshX_low, threshX_high;
+    } inter;
+    struct {
+      struct Field uarfcn, cell_resel_priority, thresh_Xhigh, thresh_Xlow, psc,
+          rscp, ecno, srxlev;
+    } wcdma;
+  };
+};
+
+enum AtCmdQENGNeighbourcellWCDMAType {
+  AT_CMD_QENG_NEIGHBOURCELL_WCDMA_TYPE_WCDMA,
+  AT_CMD_QENG_NEIGHBOURCELL_WCDMA_TYPE_LTE,
+};
+
+struct AtCmdQENGNeighbourcellWCDMA {
+  enum AtCmdQENGNeighbourcellWCDMAType type;
+  union {
+    struct {
+      // TODO
+    } wcdma;
+    struct {
+      // TODO
+    } lte;
+  };
+};
+
+// Possibly it would be better if all the fields were in the same place.
+struct AtCmdQENGNeighbourcell {
+  enum AtCmdQENGMode mode;
+  union {
+    struct AtCmdQENGNeighbourcellLTE lte;
+  };
+};
+
+struct AtCmdResponseQENG {
+  union {
+    struct {
+      // TODO: unimplemented.
+    } test;
+    struct {
+      enum AtCmdQENGCellType type;
+      union {
+        struct AtCmdQENGServingcell servingcell;
+        struct ArrayGeneric neigbourcells;
+      };
     } write;
   };
 };
@@ -40,5 +134,3 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *command,
                                    struct CommandPayload *payload);
 enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request, char *buf,
                                           size_t buf_len);
-
-// void debug_print(struct at_cmd_response_qeng *response);

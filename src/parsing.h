@@ -148,6 +148,11 @@ size_t count_tokens(const char *line);
   result->free_response = free_fn;                                             \
   response = result->response;
 
+#define ALLOC_RESPONSE_UNCHECKED(result, response, struct_response, free_fn)   \
+  result->response = calloc(1, sizeof(struct_response));                       \
+  result->free_response = free_fn;                                             \
+  response = result->response;
+
 #define CHECK_RESULT_LINE(line)                                                \
   if (payload->lines.len > line) {                                             \
     if (g_parse_result == PARSE_RESULT_OK) {                                   \

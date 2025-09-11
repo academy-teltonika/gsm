@@ -83,7 +83,3 @@ bool Field_string_is_set(const struct Field *field) {
 bool Field_integer_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_INTEGER;
 }
-
-bool Field_list_is_set(const struct Field *field) {
-  return field->is_set && field->type == FIELD_TYPE_LIST;
-}

@@ -52,7 +52,6 @@ enum FieldType {
   FIELD_TYPE_NULL,
   FIELD_TYPE_INTEGER,
   FIELD_TYPE_STRING,
-  FIELD_TYPE_LIST,
 };
 
 struct Field {
