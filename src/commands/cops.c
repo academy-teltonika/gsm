@@ -71,7 +71,6 @@ enum ParseResult parse_at_cmd_cops(const struct CommandRequest *request,
   struct AtCmdResponseCOPS *response;
   struct AtCmdArgsCOPS *args = request->args;
 
-  CHECK_RESULT_LINE(0);
   switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     parse_test(request, result, payload);
@@ -90,10 +89,6 @@ enum ParseResult parse_at_cmd_cops(const struct CommandRequest *request,
     // break;
   default:
     assert(false); // Unsupported.
-  }
-  CHECK_RESULT_LINE(1);
-  if (g_parse_result == PARSE_RESULT_OK) {
-    result->success = true;
   }
 
   return g_parse_result;

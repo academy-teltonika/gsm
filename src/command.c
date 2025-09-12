@@ -28,6 +28,7 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
   request->format_args = metadata.format_args;
   request->parse_response = metadata.parse_response;
 
+  assert(command >= 0 && command < _AT_CMD_COUNT);
   request->cmd = command;
   result->cmd = command;
   request->exec_type = exec_type;
@@ -39,6 +40,7 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
 }
 
 void CommandResult_free(struct CommandResult *result) {
+  assert(result != NULL);
   if (result->response != NULL) {
     if (result->free_response != NULL) {
 #ifdef PARSER_DEBUG

@@ -17,7 +17,7 @@ const char *ParseResult_messages[] = {
     [PARSE_RESULT_OK] = "ok",
     [PARSE_RESULT_FOUND] = "field found",
     [PARSE_RESULT_FOUND_ERR] = "result was error",
-    [PARSE_RESULT_RESULT_NOT_FOUND] = "result value was not found",
+    [PARSE_RESULT_FOUND_OK] = "result value was not found",
     [PARSE_RESULT_FAILED_TO_PARSE_INT] = "failed to parse int",
     [PARSE_RESULT_END_OF_LINE] = "unexpected end of line",
     [PARSE_RESULT_VALUE_NOT_SET] = "parsing function's argument is NULL",
@@ -137,11 +137,11 @@ enum ParseResult check_result(const char *line) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
   if (strncmp(line, "OK", PARSING_MAX_FIELD_LEN) == 0) {
-    return PARSE_RESULT_OK;
+    return PARSE_RESULT_FOUND_OK;
   } else if (strncmp(line, "ERROR", PARSING_MAX_FIELD_LEN) == 0) {
     return PARSE_RESULT_FOUND_ERR;
   } else {
-    return PARSE_RESULT_RESULT_NOT_FOUND;
+    return PARSE_RESULT_NO_MATCH;
   }
 }
 

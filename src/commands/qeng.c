@@ -4,44 +4,102 @@
 #include "parsing.h"
 #include "utils/containers.h"
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 
-static bool is_servingcell(struct Field *cell_type) {
-  return strcmp(cell_type->value_string, "\"servingcell\"") == 0;
-}
-
-static bool is_neighbourcell(struct Field *cell_type) {
-  return strcmp(cell_type->value_string, "\"neighbourcell\"") == 0;
+static enum AtCmdQENGCellType get_cell_type(struct Field *cell_type) {
+  if (strcmp(cell_type->value_string, "\"servingcell\"") == 0) {
+    return AT_CMD_QENG_CELL_TYPE_SERVINGCELL;
+  } else if (strcmp(cell_type->value_string, "\"neighbourcell\"") == 0) {
+    return AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL;
+  } else {
+    assert(false);
+  }
 }
 
 static void free_response(struct CommandResult *result) {
   struct AtCmdArgsQENG *args = result->args;
   struct AtCmdResponseQENG *response = result->response;
-  switch (result->exec_type) {
-  case CMD_EXEC_TYPE_WRITE:
-    // TODO: Use enum AtCmdQENGMode for this:
-    if (!Field_string_is_set(&args->cell_type)) {
-      assert(false);
-    }
-    if (is_servingcell(&args->cell_type)) {
-      Field_free(&response->write.servingcell.lte.state);
-      Field_free(&response->write.servingcell.lte.is_tdd);
-    } else if (is_neighbourcell(&args->cell_type)) {
-      ArrayGeneric_free(&response->write.neigbourcells);
-    } else {
-      assert(false); // Args were bullshit.
-    }
-  default:
-    assert(false);
+  // TODO: Leak.
+  switch (response->write.type) {
+  case AT_CMD_QENG_CELL_TYPE_SERVINGCELL:
+    Field_free(&response->write.servingcell.lte.state);
+    Field_free(&response->write.servingcell.lte.is_tdd);
+  case AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL:
+    ArrayGeneric_free(&response->write.neighbourcells);
   }
 }
 
-static void parse_servingcell(const struct CommandRequest *request,
-                              struct CommandResult *result,
-                              struct CommandPayload *payload) {
+static void
+AtCmdQENGNeighbourcellLTE_free(struct AtCmdQENGNeighbourcell *neighbourcell) {
+  Field_free(&neighbourcell->lte.lte_mode.common.cell_resel_priority);
+  Field_free(&neighbourcell->lte.lte_mode.common.earfcn);
+  Field_free(&neighbourcell->lte.lte_mode.common.pcid);
+  Field_free(&neighbourcell->lte.lte_mode.common.rsrp);
+  Field_free(&neighbourcell->lte.lte_mode.common.rsrq);
+  Field_free(&neighbourcell->lte.lte_mode.common.rssi);
+  Field_free(&neighbourcell->lte.lte_mode.common.sinr);
+  Field_free(&neighbourcell->lte.lte_mode.common.srxlev);
+  switch (neighbourcell->mode) {
+  case AT_CMD_QENG_MODE_LTE:
+    switch (neighbourcell->lte.lte_mode.type) {
+    case AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER:
+      Field_free(&neighbourcell->lte.lte_mode.intra.s_intra_search);
+      Field_free(&neighbourcell->lte.lte_mode.intra.s_non_intra_search);
+      Field_free(&neighbourcell->lte.lte_mode.intra.thresh_serving_low);
+      break;
+    case AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA:
+      Field_free(&neighbourcell->lte.lte_mode.inter.threshX_high);
+      Field_free(&neighbourcell->lte.lte_mode.inter.threshX_low);
+      break;
+    }
+    break;
+
+  case AT_CMD_QENG_MODE_WCDMA:
+    // TODO;
+    assert(false);
+    break;
+  }
+}
+
+static void
+AtCmdQENGNeighbourcellWCDMA_free(struct AtCmdQENGNeighbourcell *neighbourcell) {
+  switch (neighbourcell->mode) {
+  case AT_CMD_QENG_MODE_LTE:
+    Field_free(&neighbourcell->wcdma.lte_mode.cell_resel_priority);
+    Field_free(&neighbourcell->wcdma.lte_mode.ecno);
+    Field_free(&neighbourcell->wcdma.lte_mode.psc);
+    Field_free(&neighbourcell->wcdma.lte_mode.rscp);
+    Field_free(&neighbourcell->wcdma.lte_mode.srxlev);
+    Field_free(&neighbourcell->wcdma.lte_mode.thresh_Xhigh);
+    Field_free(&neighbourcell->wcdma.lte_mode.thresh_Xlow);
+    Field_free(&neighbourcell->wcdma.lte_mode.uarfcn);
+    break;
+
+  case AT_CMD_QENG_MODE_WCDMA:
+    // TODO;
+    assert(false);
+    break;
+  }
+}
+
+static void AtCmdQENGNeighbourcell_free(void *ptr) {
+  struct AtCmdQENGNeighbourcell *neighbourcell = ptr;
+  switch (neighbourcell->type) {
+  case AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE:
+    AtCmdQENGNeighbourcellLTE_free(neighbourcell);
+    break;
+  case AT_CMD_QENG_NEIGHBOURCELL_TYPE_WCDMA:
+    AtCmdQENGNeighbourcellWCDMA_free(neighbourcell);
+    break;
+  }
+}
+
+static enum ParseResult parse_servingcell(const struct CommandRequest *request,
+                                          struct CommandResult *result,
+                                          struct CommandPayload *payload) {
   struct AtCmdResponseQENG *response;
   BEGIN_LINE_PARSE(payload->lines.arr[0]);
-  ALLOC_RESPONSE(result, response, struct AtCmdResponseQENG, free_response);
   REQUIRED(HEADER(request));
   REQUIRED(check_string_g("servingcell", "\""));
   REQUIRED(STR(response, write.servingcell.lte, state));
@@ -68,68 +126,139 @@ static void parse_servingcell(const struct CommandRequest *request,
   REQUIRED(skip_int_g());
   REQUIRED(skip_int_g());
   FINISH_LINE_PARSE();
+
+  return g_parse_result;
+}
+
+enum ParseResult static parse_neighbourcell_wcdma(
+    struct AtCmdQENGNeighbourcell *neighbourcell) {
+  // TODO: WCDMA mode support.
+  neighbourcell->mode = AT_CMD_QENG_MODE_LTE;
+  struct AtCmdQENGNeighbourcellWCDMA *neighbourcell_wcdma =
+      &neighbourcell->wcdma;
+  switch (neighbourcell->mode) {
+  case AT_CMD_QENG_MODE_LTE:
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, uarfcn));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, cell_resel_priority));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, thresh_Xhigh));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, thresh_Xlow));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, psc));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, rscp));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, ecno));
+    REQUIRED(INT(neighbourcell_wcdma, lte_mode, srxlev));
+    break;
+  case AT_CMD_QENG_MODE_WCDMA:
+    // TODO
+    assert(false);
+    break;
+  }
+
+  return g_parse_result;
+}
+
+enum ParseResult static parse_neighbourcell_lte(
+    struct AtCmdQENGNeighbourcell *neighbourcell) {
+  // TODO: WCDMA mode support.
+  neighbourcell->mode = AT_CMD_QENG_MODE_LTE;
+  struct AtCmdQENGNeighbourcellLTE *neighbourcell_lte = &neighbourcell->lte;
+  switch (neighbourcell->mode) {
+  case AT_CMD_QENG_MODE_LTE:
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, earfcn));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, pcid));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, rsrq));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, rsrp));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, rssi));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, sinr));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, srxlev));
+    REQUIRED(INT(neighbourcell_lte, lte_mode.common, cell_resel_priority));
+
+    switch (neighbourcell_lte->lte_mode.type) {
+    case AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA:
+      REQUIRED(INT(neighbourcell_lte, lte_mode.intra, s_non_intra_search));
+      REQUIRED(INT(neighbourcell_lte, lte_mode.intra, thresh_serving_low));
+      REQUIRED(INT(neighbourcell_lte, lte_mode.intra, s_intra_search));
+      break;
+    case AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER:
+      REQUIRED(INT(neighbourcell_lte, lte_mode.inter, threshX_low));
+      REQUIRED(INT(neighbourcell_lte, lte_mode.inter, threshX_high));
+      break;
+    default:
+      assert(false);
+    }
+
+    break;
+  case AT_CMD_QENG_MODE_WCDMA:
+    // TODO
+    assert(false);
+  default:
+    assert(false);
+  }
+
+  return g_parse_result;
 }
 
 enum ParseResult
-parse_neighbourcell_lte(struct AtCmdQENGNeighbourcell *neighbourcell) {
-  struct AtCmdQENGNeighbourcellLTE *neighbourcell_lte = &neighbourcell->lte;
-  // TODO ugly.
-  do {
-    // TODO Add a parse function to get a string directy.
-    struct Field cell_type;
-    REQUIRED(get_string_g(&cell_type, NULL));
-    if (strcmp(cell_type.value_string, "\"neighbourcell intra\"")) {
-      neighbourcell_lte->type = AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA;
-      REQUIRED(INT(neighbourcell_lte, intra, earfcn));
-      REQUIRED(INT(neighbourcell_lte, intra, pcid));
-      REQUIRED(INT(neighbourcell_lte, intra, rsrq));
-      REQUIRED(INT(neighbourcell_lte, intra, rsrp));
-      REQUIRED(INT(neighbourcell_lte, intra, rssi));
-      REQUIRED(INT(neighbourcell_lte, intra, sinr));
-      REQUIRED(INT(neighbourcell_lte, intra, srxlev));
-      REQUIRED(INT(neighbourcell_lte, intra, cell_resel_priority));
-      REQUIRED(INT(neighbourcell_lte, intra, s_non_intra_search));
-      REQUIRED(INT(neighbourcell_lte, intra, thresh_serving_low));
-      REQUIRED(INT(neighbourcell_lte, intra, s_intra_search));
-    } else if (strcmp(cell_type.value_string, "\"neighbourcell inter\"")) {
-      neighbourcell_lte->type = AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER;
-      REQUIRED(INT(neighbourcell_lte, inter, earfcn));
-      REQUIRED(INT(neighbourcell_lte, inter, pcid));
-      REQUIRED(INT(neighbourcell_lte, inter, rsrq));
-      REQUIRED(INT(neighbourcell_lte, inter, rsrp));
-      REQUIRED(INT(neighbourcell_lte, inter, rssi));
-      REQUIRED(INT(neighbourcell_lte, inter, sinr));
-      REQUIRED(INT(neighbourcell_lte, inter, srxlev));
-      REQUIRED(INT(neighbourcell_lte, inter, cell_resel_priority));
-      REQUIRED(INT(neighbourcell_lte, inter, threshX_low));
-    } else if (strcmp(cell_type.value_string, "\"neighbourcell\"")) {
-      neighbourcell_lte->type = AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_WCDMA;
+determine_cell_type(struct AtCmdQENGNeighbourcell *neighbourcell,
+                    const char *cell_type, const char *access_technology) {
+  if (strcmp(cell_type, "neighbourcell intra") == 0) {
+    neighbourcell->type = AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE;
+    neighbourcell->lte.lte_mode.type = AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA;
+  } else if (strcmp(cell_type, "neighbourcell inter") == 0) {
+    neighbourcell->type = AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE;
+    neighbourcell->lte.lte_mode.type = AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER;
+  } else if (strcmp(cell_type, "neighbourcell") == 0) {
+    if (strcmp(access_technology, "LTE") == 0) {
+      neighbourcell->type = AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE;
+    } else if (strcmp(access_technology, "WCDMA") == 0) {
+      neighbourcell->type = AT_CMD_QENG_NEIGHBOURCELL_TYPE_WCDMA;
+    } else {
+      return PARSE_RESULT_NO_MATCH;
     }
-  } while (0);
-    return g_parse_result;
+  } else {
+    return PARSE_RESULT_NO_MATCH;
+  }
+  return PARSE_RESULT_FOUND;
 }
 
-// TODO: Only works in LTE mode.
-void parse_neighbourcell(const struct CommandRequest *request,
-                         struct CommandResult *result,
-                         struct CommandPayload *payload) {
-  struct AtCmdResponseQENG *response;
-  ALLOC_RESPONSE_UNCHECKED(result, response, struct AtCmdResponseQENG,
-                           free_response);
-  if (response == NULL) {
-    g_parse_result = PARSE_RESULT_OUT_OF_MEMORY;
-    return;
+static enum ParseResult
+parse_neighbourcells(const struct CommandRequest *request,
+                     struct CommandResult *result,
+                     struct CommandPayload *payload) {
+  struct AtCmdResponseQENG *response = result->response;
+  struct ArrayGeneric *neighbourcells = &response->write.neighbourcells;
+  // TODO: Leak - set free callback.
+  if (ArrayGeneric_reserve(neighbourcells, payload->lines.len,
+                           sizeof(struct AtCmdQENGNeighbourcell), NULL)) {
+    return PARSE_RESULT_OUT_OF_MEMORY;
   }
-  for (int i = 0; i < payload->lines.len - 1; i++) {
+
+  for (int i = 0; i < neighbourcells->max_len; i++) {
     char *line = ArrayCharPtr_get(&payload->lines, i);
-    struct ArrayGeneric *neighbourcells = &response->write.neigbourcells;
     struct AtCmdQENGNeighbourcell *neighbourcell =
         ArrayGeneric_get(neighbourcells, i);
     BEGIN_LINE_PARSE(line);
     REQUIRED(HEADER(request));
-    REQUIRED(parse_neighbourcell_lte(neighbourcell));
+
+    // TODO: Add parse function to get a string directly.
+    struct Field cell_type, access_technology;
+    REQUIRED(get_string_g(&cell_type, NULL));
+    REQUIRED(get_string_g(&access_technology, NULL));
+    REQUIRED(determine_cell_type(neighbourcell, cell_type.value_string,
+                                 access_technology.value_string));
+    Field_free(&cell_type);
+    Field_free(&access_technology);
+    switch (neighbourcell->type) {
+    case AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE:
+      REQUIRED(parse_neighbourcell_lte(neighbourcell));
+      break;
+    case AT_CMD_QENG_NEIGHBOURCELL_TYPE_WCDMA:
+      REQUIRED(parse_neighbourcell_wcdma(neighbourcell));
+      break;
+    }
     FINISH_LINE_PARSE();
   }
+
+  return g_parse_result;
 }
 
 enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *request,
@@ -138,34 +267,36 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *request,
   struct AtCmdResponseQENG *response;
   struct AtCmdArgsQENG *args = request->args;
 
-  CHECK_RESULT_LINE(0);
   switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     // TODO: Unimplemented.
+    assert(false);
     break;
   case CMD_EXEC_TYPE_WRITE:
-    // LTE
-    if (!Field_string_is_set(&args->cell_type)) {
+    ALLOC_RESPONSE(result, response, struct AtCmdResponseQENG, free_response);
+    switch (get_cell_type(&args->cell_type)) {
+    case AT_CMD_QENG_CELL_TYPE_SERVINGCELL:
+      response->write.type = AT_CMD_QENG_CELL_TYPE_SERVINGCELL;
+      parse_servingcell(request, result, payload);
+      break;
+    case AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL:
+      response->write.type = AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL;
+      parse_neighbourcells(request, result, payload);
+      break;
+    default:
       assert(false);
     }
-    if (is_servingcell(&args->cell_type)) {
-      parse_servingcell(request, result, payload);
-    } else if (is_neighbourcell(&args->cell_type)) {
-      parse_neighbourcell(request, result, payload);
-    } else {
-      assert(false); // Args were bullshit.
-    }
     break;
+
   default:
     assert(false); // Unsupported.
   }
-  CHECK_RESULT_LINE(payload->lines.len - 1);
 
   return g_parse_result;
 }
 
-enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request, char *buf,
-                                          size_t buf_len) {
+enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request,
+                                          char *buf, size_t buf_len) {
   const struct AtCmdArgsQENG *args = request->args;
   if (!Field_string_is_set(&args->cell_type)) {
     return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;

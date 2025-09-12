@@ -20,14 +20,9 @@ enum ParseResult parse_at_cmd_qinistat(const struct CommandRequest *request,
     REQUIRED(HEADER(request));
     REQUIRED(INT(response, execute, status));
     FINISH_LINE_PARSE();
-    CHECK_RESULT_LINE(1);
     break;
   default:
     assert(false); // Unsupported.
-  }
-
-  if (g_parse_result == PARSE_RESULT_OK) {
-    result->success = true;
   }
 
   return g_parse_result;

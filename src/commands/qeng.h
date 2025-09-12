@@ -14,7 +14,7 @@ enum AtCmdQENGMode {
 
 enum AtCmdQENGCellType {
   AT_CMD_QENG_CELL_TYPE_SERVINGCELL,
-  AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELLS,
+  AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL,
 };
 
 struct AtCmdQENGServingcell {
@@ -48,69 +48,54 @@ struct AtCmdQENGServingcell {
 enum AtCmdQENGNeighbourcellLTEType {
   AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTRA,
   AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER,
-  AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_WCDMA,
 };
 
 struct AtCmdQENGNeighbourcellLTE {
-  enum AtCmdQENGNeighbourcellLTEType type;
   union {
     struct {
-      struct Field earfcn, pcid, rsrq, rsrp, rssi, sinr, srxlev, cell_resel_priority,
-          s_non_intra_search, thresh_serving_low, s_intra_search;
-    } intra;
+      enum AtCmdQENGNeighbourcellLTEType type;
+      struct {
+        struct Field earfcn, pcid, rsrq, rsrp, rssi, sinr, srxlev,
+            cell_resel_priority;
+      } common;
+      union {
+        struct {
+          struct Field s_non_intra_search, thresh_serving_low, s_intra_search;
+        } intra;
+        struct {
+          struct Field threshX_low, threshX_high;
+        } inter;
+      };
+    } lte_mode;
     struct {
-      struct Field earfcn, pcid, rsrq, rsrp, rssi, sinr, srxlev,
-          cell_resel_priority, threshX_low, threshX_high;
-    } inter;
-    struct {
-      struct Field uarfcn, cell_resel_priority, thresh_Xhigh, thresh_Xlow, psc,
-          rscp, ecno, srxlev;
-    } wcdma;
+      struct Field earfcn, cellid, rsrp, rsrq, s_rxlev;
+    } wcdma_mode;
   };
-};
-
-struct AtCmdQENGNeighbourcellLTETest {
-  enum AtCmdQENGNeighbourcellLTEType type;
-  struct {
-    struct Field earcfn, pcid, rsrq, rsrp, rssi, sinr, srxlev,
-        cell_resel_priority;
-  } common;
-  union {
-    struct {
-      struct Field s_non_intra_search, thresh_serving_low, s_intra_search;
-    } intra;
-    struct {
-      struct Field threshX_low, threshX_high;
-    } inter;
-    struct {
-      struct Field uarfcn, cell_resel_priority, thresh_Xhigh, thresh_Xlow, psc,
-          rscp, ecno, srxlev;
-    } wcdma;
-  };
-};
-
-enum AtCmdQENGNeighbourcellWCDMAType {
-  AT_CMD_QENG_NEIGHBOURCELL_WCDMA_TYPE_WCDMA,
-  AT_CMD_QENG_NEIGHBOURCELL_WCDMA_TYPE_LTE,
 };
 
 struct AtCmdQENGNeighbourcellWCDMA {
-  enum AtCmdQENGNeighbourcellWCDMAType type;
   union {
     struct {
-      // TODO
-    } wcdma;
+      struct Field uarfcn, cell_resel_priority, thresh_Xhigh, thresh_Xlow, psc,
+          rscp, ecno, srxlev;
+    } lte_mode;
     struct {
-      // TODO
-    } lte;
+      struct Field uarfcn, srxqual, psc, rscp, ecno, set, rank, srxlev;
+    } wcdma_mode;
   };
 };
 
-// Possibly it would be better if all the fields were in the same place.
+enum AtCmdQENGNeighbourcellType {
+  AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE,
+  AT_CMD_QENG_NEIGHBOURCELL_TYPE_WCDMA,
+};
+
 struct AtCmdQENGNeighbourcell {
   enum AtCmdQENGMode mode;
+  enum AtCmdQENGNeighbourcellType type;
   union {
     struct AtCmdQENGNeighbourcellLTE lte;
+    struct AtCmdQENGNeighbourcellWCDMA wcdma;
   };
 };
 
@@ -123,7 +108,7 @@ struct AtCmdResponseQENG {
       enum AtCmdQENGCellType type;
       union {
         struct AtCmdQENGServingcell servingcell;
-        struct ArrayGeneric neigbourcells;
+        struct ArrayGeneric neighbourcells;
       };
     } write;
   };

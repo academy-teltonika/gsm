@@ -153,13 +153,6 @@ size_t count_tokens(const char *line);
   result->free_response = free_fn;                                             \
   response = result->response;
 
-#define CHECK_RESULT_LINE(line)                                                \
-  if (payload->lines.len > line) {                                             \
-    if (g_parse_result == PARSE_RESULT_OK) {                                   \
-      g_parse_result = check_result(payload->lines.arr[line]);                 \
-    }                                                                          \
-  }
-
 #define STR(response, path, field_name)                                        \
   get_string_g(&response->path.field_name, #field_name)
 #define INT(response, path, field_name)                                        \

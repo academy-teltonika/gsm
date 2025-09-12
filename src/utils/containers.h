@@ -11,6 +11,7 @@ struct ArrayCharPtr {
 int ArrayCharPtr_reserve(struct ArrayCharPtr *array, size_t max_len);
 char *ArrayCharPtr_get(struct ArrayCharPtr *array, size_t index);
 void ArrayCharPtr_set(struct ArrayCharPtr *array, size_t index, char *value);
+void ArrayCharPtr_push(struct ArrayCharPtr *array, char *value);
 void ArrayCharPtr_free(struct ArrayCharPtr *array);
 
 struct ArrayInt {

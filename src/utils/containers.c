@@ -4,7 +4,7 @@
 
 int ArrayCharPtr_reserve(struct ArrayCharPtr *array, size_t max_len) {
     assert(array != NULL);
-    array->arr = malloc(sizeof(char *) * max_len);
+    array->arr = calloc(max_len, sizeof(char *));
     if (array->arr == NULL) {
       return 1;
     }
@@ -28,6 +28,14 @@ void ArrayCharPtr_set(struct ArrayCharPtr *array, size_t index, char *value) {
   array->arr[index] = value;
 }
 
+void ArrayCharPtr_push(struct ArrayCharPtr *array, char *value) {
+  assert(array != NULL);
+  assert(array->arr != NULL);
+  assert(array->len < array->max_len);
+  array->arr[array->len] = value;
+  array->len++;
+}
+
 void ArrayCharPtr_free(struct ArrayCharPtr *array) {
   assert(array != NULL);
   if (array->arr != NULL) {
@@ -38,7 +46,7 @@ void ArrayCharPtr_free(struct ArrayCharPtr *array) {
 
 int ArrayInt_reserve(struct ArrayInt *array, size_t max_len) {
   assert(array != NULL);
-  array->arr = malloc(sizeof(int) * max_len);
+  array->arr = calloc(max_len, sizeof(int));
   if (array->arr == NULL) {
     return 1;
   }
@@ -73,7 +81,7 @@ void ArrayInt_free(struct ArrayInt *array) {
 int ArrayGeneric_reserve(struct ArrayGeneric *array, size_t max_len,
                          size_t member_size, void (*free_member)(void *)) {
   assert(array != NULL);
-  array->arr = malloc(member_size * max_len);
+  array->arr = calloc(max_len, member_size);
   if (array->arr == NULL) {
     return 1;
   }

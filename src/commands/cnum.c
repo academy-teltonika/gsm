@@ -16,11 +16,6 @@ enum ParseResult parse_at_cmd_cnum(const struct CommandRequest *request,
   int token_count;
   char *line = payload->lines.arr[0];
 
-  CHECK_RESULT_LINE(0);
-  if (g_parse_result != PARSE_RESULT_RESULT_NOT_FOUND) {
-    goto end;
-  }
-
   switch (request->exec_type) {
   case CMD_EXEC_TYPE_TEST:
     // TODO: Unimplemented.
@@ -43,11 +38,5 @@ enum ParseResult parse_at_cmd_cnum(const struct CommandRequest *request,
     assert(false); // Unsupported.
   }
 
-  CHECK_RESULT_LINE(1)
-
-end:
-  if (g_parse_result == PARSE_RESULT_OK) {
-    result->success = true;
-  }
   return g_parse_result;
 }
