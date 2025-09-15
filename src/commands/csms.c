@@ -44,7 +44,7 @@ enum ParseResult parse_at_cmd_csms(const struct CommandRequest *request,
 enum FormatResult format_args_at_cmd_csms(const struct CommandRequest *request, char *buf,
                                            size_t buf_len) {
   const struct AtCmdArgsCSMS *args = request->args;
-  if (!Field_integer_is_set(&args->service)) {
+  if (!Field_integer_value_is_set(&args->service)) {
     return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
   }
 

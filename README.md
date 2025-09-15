@@ -11,6 +11,7 @@
 - AT+CMGF
 - AT+CSMS
 - AT+CMGS
+- AT+CGDCONT
 
 ### Dependencies
 - sigrok libserialport
@@ -35,8 +36,8 @@ cmake --build build/
 - [x] Read connection status.
 - [x] Read current band.
 - [x] Read connected cell tower.
-- [ ] Read all available cell towers.
-- [ ] Read APN.
+- [x] Read all available cell towers.
+- [x] Read APN.
 - [x] Read phone number.
 - [x] Read MCC, MNC, CELL ID, LOCAL AREA CODE, PHYSICAL CELL ID.
 - [x] Read current operator.
@@ -48,7 +49,8 @@ cmake --build build/
 - [x] Handle parsing of optional fields.
 - [x] Handle parsing of list type fields.
 - [ ] Command variant handling for different modems.
-- [ ] Improve error handling and fix at least 1 memory bug :P
+- [ ] Improve command error handling.
+- [ ] Fix at least 1 memory bug :P
 - [ ] Improve parser debugging capabilities.
 - [ ] Improve project build process.
 

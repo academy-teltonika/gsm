@@ -11,6 +11,7 @@ struct ArrayCharPtr {
 int ArrayCharPtr_reserve(struct ArrayCharPtr *array, size_t max_len);
 char *ArrayCharPtr_get(struct ArrayCharPtr *array, size_t index);
 void ArrayCharPtr_set(struct ArrayCharPtr *array, size_t index, char *value);
+void ArrayCharPtr_push(struct ArrayCharPtr *array, char *value);
 void ArrayCharPtr_free(struct ArrayCharPtr *array);
 
 struct ArrayInt {
@@ -27,30 +28,13 @@ void ArrayInt_free(struct ArrayInt *array);
 struct ArrayGeneric {
   size_t max_len;
   size_t len;
+  size_t member_size;
+  void (*free_member)(void *);
   void *arr;
 };
 
-int _ArrayGeneric_reserve(struct ArrayGeneric *array, size_t member_size,
-                         size_t max_len);
-void *_ArrayGeneric_get(struct ArrayGeneric *array, size_t member_size,
-                        size_t index);
+int ArrayGeneric_reserve(struct ArrayGeneric *array, size_t max_len,
+                         size_t member_size, void (*free_member)(void *));
+void *ArrayGeneric_get(struct ArrayGeneric *array, size_t index);
 void ArrayGeneric_increment(struct ArrayGeneric *array);
 void ArrayGeneric_free(struct ArrayGeneric *array);
-
-#define ArrayGeneric_reserve(array, type, max_len)                             \
-  _ArrayGeneric_reserve(array, sizeof(type), max_len)
-
-#define ArrayGeneric_get(array, type, index)                                   \
-  (type *)_ArrayGeneric_get(array, sizeof(type), index)
-
-// #define ArrayGeneric_set(array, type, index, value)                            \
-//   do {                                                                         \
-//     struct ArrayGeneric *_array = array;                                       \
-//     size_t _index = index;                                                     \
-//     assert(_array != NULL);                                                    \
-//     type *_arr = _array->arr;                                                  \
-//     assert(_arr != NULL);                                                      \
-//     assert(index < _array->max_len);                                           \
-//     _arr[index] = value;                                                       \
-//   } while (0)
-

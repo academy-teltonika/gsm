@@ -1,6 +1,4 @@
-#include "at_commands.h"
-#include "command.h"
-
+#include "at_command_metadata.h"
 #include "commands/qeng.h"
 #include "commands/qnwinfo.h"
 #include "commands/cops.h"
@@ -11,6 +9,7 @@
 #include "commands/cnum.h"
 #include "commands/qsimstat.h"
 #include "commands/qinistat.h"
+#include "commands/cgdcont.h"
 
 const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     // General
@@ -103,4 +102,11 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
             .format_args = format_args_at_cmd_cmgs,
             .timeout = 2000, // Actually 120000
         },
-};
+
+    // Packet
+    [AT_CMD_ATpCGDCONT] = {
+        .command_string = "AT+CGDCONT",
+        .parse_response = parse_at_cmd_cgdcont,
+        .format_args = format_args_at_cmd_cgdcont,
+        .timeout = 300,
+    }};

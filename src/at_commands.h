@@ -1,15 +1,34 @@
 #pragma once
 
-#include "command.h"
+enum AtCmd {
+  // General
+  AT_CMD_AT,
+  AT_CMD_ATI,
+  AT_CMD_ATE,
 
-struct AtCmdMetadata {
-  enum ParseResult (*parse_response)(const struct CommandRequest *,
-                                     struct CommandResult *,
-                                     struct CommandPayload *);
-  enum FormatResult (*format_args)(const struct CommandRequest *, char *, size_t);
-  size_t timeout;
-  const char *command_string;
+  // SIM
+  AT_CMD_ATpQSIMSTAT,
+  AT_CMD_ATpQINISTAT,
+
+  // Network
+  AT_CMD_ATpCOPS,
+  AT_CMD_ATpQNWINFO,
+  AT_CMD_ATpQENG,
+
+  // Phonebook
+  AT_CMD_ATpCNUM,
+  AT_CMD_ATpCPBS,
+  AT_CMD_ATpCPBR,
+  AT_CMD_ATpCPBW,
+
+  // SMS
+  AT_CMD_ATpCSMS,
+  AT_CMD_ATpCMGF,
+  AT_CMD_ATpCMGS,
+
+  // Packet
+  AT_CMD_ATpCGDCONT,
+
+  _AT_CMD_COUNT,
 };
-
-extern const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT];
 
