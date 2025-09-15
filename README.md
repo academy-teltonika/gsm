@@ -43,6 +43,8 @@ cmake --build build/
 - [x] Read current operator.
 - [x] Read all available operators.
 - [x] Send SMS messages.
+- [ ] Pretty print results.
+- [ ] Return APN via cli.
 - [ ] Implement a command queue.
 
 ### TODO:
