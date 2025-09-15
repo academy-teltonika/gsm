@@ -18,3 +18,5 @@ enum ParseResult {
   PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE,
   PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE,
 };
+
+extern const char *ParseResult_messages[];

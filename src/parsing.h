@@ -12,7 +12,7 @@
 
 #include "command.h"
 #include "parse_result.h"
-#include "at_commands.h"
+#include "at_command_metadata.h"
 
 
 extern const char *ParseResult_messages[];
@@ -21,7 +21,7 @@ extern enum ParseResult g_parse_result;
 enum ParseResult parse_begin_g(char *line);
 enum ParseResult parse_finish_g();
 
-enum ParseResult check_result(const char *str);
+enum ParseResult check_command_result(const char *str);
 
 enum ParseResult check_header(char **line, const char *header);
 enum ParseResult check_header_g(const char *header);
@@ -157,8 +157,7 @@ size_t count_tokens(const char *line);
   get_string_g(&response->path.field_name, #field_name)
 #define INT(response, path, field_name)                                        \
   get_int_g(&response->path.field_name, #field_name)
-#define INT_HEX(response, path, field_name)                                    \
+#define INT_HEX(response, path, field_name)                                             \
   get_int_hex_g(&response->path.field_name, #field_name)
 #define HEADER(request)                                                        \
   check_header_g(g_at_cmd_metadata[request->cmd].command_string)
-

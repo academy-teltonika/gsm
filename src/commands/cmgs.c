@@ -1,7 +1,6 @@
 #include "commands/cmgs.h"
-#include "command.h"
-#include "formatting.h"
 #include "parsing.h"
+
 #include <assert.h>
 #include <stdio.h>
 
@@ -44,7 +43,7 @@ enum FormatResult format_args_at_cmd_cmgs(const struct CommandRequest *request, 
   enum FormatResult format_result;
   switch (request->exec_type) {
   case CMD_EXEC_TYPE_RAW:
-    if (Field_string_is_set(&args->sms_text)) {
+    if (Field_string_value_is_set(&args->sms_text)) {
       n_written = snprintf(buf, buf_len, "%s\x1A", args->sms_text.value_string);
       format_result = check_snprinft_result(buf_len, n_written);
     } else {
@@ -52,7 +51,7 @@ enum FormatResult format_args_at_cmd_cmgs(const struct CommandRequest *request, 
     }
   break;
   case CMD_EXEC_TYPE_WRITE:
-    if (Field_string_is_set(&args->da)) {
+    if (Field_string_value_is_set(&args->da)) {
       n_written = snprintf(buf, buf_len, "%s", args->da.value_string);
       format_result = check_snprinft_result(buf_len, n_written);
     } else {

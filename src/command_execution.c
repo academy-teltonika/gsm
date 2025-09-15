@@ -1,11 +1,7 @@
 #include "command_execution.h"
-#include "at_commands.h"
-#include "command.h"
-#include "formatting.h"
-#include "libserialport.h"
-#include "parse_result.h"
 #include "parsing.h"
-#include "utils/containers.h"
+#include "at_command_metadata.h"
+
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -90,7 +86,7 @@ static size_t count_lines(const char *data) {
     }
     data++;
   }
-  return count / 2;
+  return count / 2 + 1;
 }
 
 enum ParseResult CommandPayload_create(struct CommandPayload *payload,
@@ -121,7 +117,7 @@ enum ParseResult parse_command(const struct CommandRequest *command,
   }
 
   if (payload.lines.len > 0) {
-    parse_result = check_result(ArrayCharPtr_get(&payload.lines, 0));
+    parse_result = check_command_result(ArrayCharPtr_get(&payload.lines, 0));
     if (parse_result != PARSE_RESULT_NO_MATCH) {
       goto end;
     }
@@ -146,52 +142,73 @@ enum ParseResult parse_command(const struct CommandRequest *command,
   return parse_result;
 }
 
-int serial_send_at_command(struct sp_port *port,
+struct ExecutionResult serial_send_at_command(struct sp_port *port,
                            struct CommandRequest *command) {
-  printf("4\n");
+  struct ExecutionResult result = {.type = EXECUTION_RESULT_OK,
+                                   .context = NULL};
   char command_buf[BUFSIZE];
   size_t command_len;
   enum FormatResult format_result = format_at_command(
       command_buf, sizeof(command_buf), &command_len, command);
 
-  printf("5\n");
   if (format_result != FORMAT_RESULT_OK) {
-    printf("Format error: %s\n", g_FormatResult_messages[format_result]);
-    return 1;
+    result.context = g_FormatResult_messages[format_result];
+    result.type = EXECUTION_RESULT_ERR_FORMAT;
+    return result;
   }
 
   printf("\n***\nSending command: %s\n***\n", command_buf);
-  enum sp_return sp_return =
+  int n_written =
       sp_blocking_write(port, command_buf, command_len, 200);
+  if (n_written < 0) {
+    result.type = EXECUTION_RESULT_ERR_SERIAL;
+    result.context = "write error";
+    return result;
+  }
 
-  printf("6\n");
-  return 0;
+  return result;
 }
 
-int serial_read_at_command(struct sp_port *port,
-                           const struct CommandRequest *command,
-                           struct CommandResult *result) {
+struct ExecutionResult
+serial_read_at_command(struct sp_port *port,
+                       const struct CommandRequest *command_request,
+                       struct CommandResult *command_result) {
+  struct ExecutionResult execution_result = {.type = EXECUTION_RESULT_OK,
+                                             .context = NULL};
   char buf[BUFSIZE] = {};
-  printf("7\n");
 
-  enum sp_return sp_return =
-      sp_blocking_read(port, buf, sizeof(buf), command->timeout);
+  int num_read =
+      sp_blocking_read(port, buf, sizeof(buf), command_request->timeout);
+  if (num_read < 0) {
+    execution_result.type = EXECUTION_RESULT_ERR_SERIAL;
+    execution_result.context = "read error";
+    return execution_result;
+  } else if (num_read == 0) {
+    execution_result.type = EXECUTION_RESULT_ERR_DATA;
+    execution_result.context = "received no data from modem";
+    return execution_result;
+  }
   buf[sizeof(buf) - 1] = '\0';
 
-  printf("8\n");
-  enum ParseResult parse_result = parse_command(command, result, buf);
+  enum ParseResult parse_result = parse_command(command_request, command_result, buf);
+  if (parse_result != PARSE_RESULT_OK) {
+    execution_result.type = EXECUTION_RESULT_ERR_PARSE;
+    execution_result.context = ParseResult_messages[parse_result];
+    return execution_result;
+  }
   printf("***\nDone\n***\n\n");
 
-  printf("9\n");
-  return 0;
+  return execution_result;
 }
 
-int serial_execute_command(struct sp_port *port, struct CommandRequest *command,
-                           struct CommandResult *result) {
-  printf("1\n");
-  serial_send_at_command(port, command);
-  printf("2\n");
-  serial_read_at_command(port, command, result);
-  printf("3\n");
-  return 0;
+struct ExecutionResult serial_execute_command(struct sp_port *port,
+                                              struct CommandRequest *command,
+                                              struct CommandResult *result) {
+  struct ExecutionResult execution_result;
+  execution_result = serial_send_at_command(port, command);
+  if (execution_result.type != EXECUTION_RESULT_OK) {
+    return execution_result;
+  }
+  execution_result = serial_read_at_command(port, command, result);
+  return execution_result;
 };

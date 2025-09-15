@@ -18,15 +18,15 @@ static enum AtCmdQENGCellType get_cell_type(struct Field *cell_type) {
 }
 
 static void free_response(struct CommandResult *result) {
-  struct AtCmdArgsQENG *args = result->args;
   struct AtCmdResponseQENG *response = result->response;
-  // TODO: Leak.
   switch (response->write.type) {
   case AT_CMD_QENG_CELL_TYPE_SERVINGCELL:
     Field_free(&response->write.servingcell.lte.state);
     Field_free(&response->write.servingcell.lte.is_tdd);
+    break;
   case AT_CMD_QENG_CELL_TYPE_NEIGHBOURCELL:
     ArrayGeneric_free(&response->write.neighbourcells);
+    break;
   }
 }
 
@@ -98,7 +98,7 @@ static void AtCmdQENGNeighbourcell_free(void *ptr) {
 static enum ParseResult parse_servingcell(const struct CommandRequest *request,
                                           struct CommandResult *result,
                                           struct CommandPayload *payload) {
-  struct AtCmdResponseQENG *response;
+  struct AtCmdResponseQENG *response = result->response;
   BEGIN_LINE_PARSE(payload->lines.arr[0]);
   REQUIRED(HEADER(request));
   REQUIRED(check_string_g("servingcell", "\""));
@@ -181,6 +181,11 @@ enum ParseResult static parse_neighbourcell_lte(
     case AT_CMD_QENG_NEIGHBOURCELL_LTE_TYPE_INTER:
       REQUIRED(INT(neighbourcell_lte, lte_mode.inter, threshX_low));
       REQUIRED(INT(neighbourcell_lte, lte_mode.inter, threshX_high));
+      // Extra fields - wrong datasheet?
+      OPTIONAL(skip_int_g());
+      OPTIONAL(skip_int_g());
+      OPTIONAL(skip_int_g());
+      OPTIONAL(skip_int_g());
       break;
     default:
       assert(false);
@@ -226,9 +231,9 @@ parse_neighbourcells(const struct CommandRequest *request,
                      struct CommandPayload *payload) {
   struct AtCmdResponseQENG *response = result->response;
   struct ArrayGeneric *neighbourcells = &response->write.neighbourcells;
-  // TODO: Leak - set free callback.
   if (ArrayGeneric_reserve(neighbourcells, payload->lines.len,
-                           sizeof(struct AtCmdQENGNeighbourcell), NULL)) {
+                           sizeof(struct AtCmdQENGNeighbourcell),
+                           AtCmdQENGNeighbourcell_free)) {
     return PARSE_RESULT_OUT_OF_MEMORY;
   }
 
@@ -249,10 +254,10 @@ parse_neighbourcells(const struct CommandRequest *request,
     Field_free(&access_technology);
     switch (neighbourcell->type) {
     case AT_CMD_QENG_NEIGHBOURCELL_TYPE_LTE:
-      REQUIRED(parse_neighbourcell_lte(neighbourcell));
+      OPTIONAL(parse_neighbourcell_lte(neighbourcell));
       break;
     case AT_CMD_QENG_NEIGHBOURCELL_TYPE_WCDMA:
-      REQUIRED(parse_neighbourcell_wcdma(neighbourcell));
+      OPTIONAL(parse_neighbourcell_wcdma(neighbourcell));
       break;
     }
     FINISH_LINE_PARSE();
@@ -264,7 +269,7 @@ parse_neighbourcells(const struct CommandRequest *request,
 enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *request,
                                    struct CommandResult *result,
                                    struct CommandPayload *payload) {
-  struct AtCmdResponseQENG *response;
+  struct AtCmdResponseQENG *response = NULL;
   struct AtCmdArgsQENG *args = request->args;
 
   switch (request->exec_type) {
@@ -298,7 +303,7 @@ enum ParseResult parse_at_cmd_qeng(const struct CommandRequest *request,
 enum FormatResult format_args_at_cmd_qeng(const struct CommandRequest *request,
                                           char *buf, size_t buf_len) {
   const struct AtCmdArgsQENG *args = request->args;
-  if (!Field_string_is_set(&args->cell_type)) {
+  if (!Field_string_value_is_set(&args->cell_type)) {
     return FORMAT_RESULT_REQUIRED_ARGS_NOT_SET;
   }
 

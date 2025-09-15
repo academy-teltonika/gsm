@@ -1,6 +1,7 @@
 #include "parsing.h"
 #include "command.h"
 #include "parse_result.h"
+#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -12,26 +13,6 @@
 
 char *g_parser_state = NULL;
 enum ParseResult g_parse_result;
-
-const char *ParseResult_messages[] = {
-    [PARSE_RESULT_OK] = "ok",
-    [PARSE_RESULT_FOUND] = "field found",
-    [PARSE_RESULT_FOUND_ERR] = "result was error",
-    [PARSE_RESULT_FOUND_OK] = "result value was not found",
-    [PARSE_RESULT_FAILED_TO_PARSE_INT] = "failed to parse int",
-    [PARSE_RESULT_END_OF_LINE] = "unexpected end of line",
-    [PARSE_RESULT_VALUE_NOT_SET] = "parsing function's argument is NULL",
-    [PARSE_RESULT_OUT_OF_MEMORY] = "out of memory",
-    [PARSE_RESULT_FIELD_TOO_LONG] = "field too long",
-    [PARSE_RESULT_TOO_MANY_LINES] = "too many lines to parse",
-    [PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE] =
-        "line was not empty at start of parsing - "
-        "parsing of previous line was not finished",
-    [PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE] =
-        "line was not empty at end of parsing - "
-        "not all fields accounted for",
-    [PARSE_RESULT_NO_MATCH] = "received string does not match expected string",
-};
 
 enum ParseResult parse_begin_g(char *line) {
   enum ParseResult ret = PARSE_RESULT_OK;
@@ -128,7 +109,7 @@ enum ParseResult check_string_g(const char *str, const char *delimiters) {
   return check_string(&g_parser_state, str, delimiters);
 }
 
-enum ParseResult check_result(const char *line) {
+enum ParseResult check_command_result(const char *line) {
 #ifdef PARSER_DEBUG
   printf("Check result str: [%s] (len=%i)\n",
          line, strlen(line));
@@ -178,10 +159,25 @@ enum ParseResult get_string(char **line, struct Field *field,
   if (field == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
-  char *token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
+
+  // Check for empty string.
+  char *token_start = strpbrk(*line, "\"");
+  if (token_start == NULL) {
+    return PARSE_RESULT_END_OF_LINE;
+  }
+  if (token_start[1] == '\"') {
+#ifdef PARSER_DEBUG
+    printf("Get str token  : empty\n");
+#endif
+    Field_string_set_empty(field, field_name);
+    *line += 2;
+    return PARSE_RESULT_FOUND;
+  }
+
+  token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
 #ifdef PARSER_DEBUG
   printf("Get str token  : [%s]\n", token_start);
- #endif
+#endif
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
@@ -196,7 +192,7 @@ enum ParseResult get_string(char **line, struct Field *field,
   }
   // Safety: value's size is derived from token_start's length.
   strcpy(value_string, token_start);
-  Field_string_set(field, value_string, field_name);
+  Field_string_set_value(field, value_string, field_name);
 
   return PARSE_RESULT_FOUND;
 }
@@ -220,9 +216,14 @@ enum ParseResult get_int_base(char **line, struct Field *field,
   char *token_end;
   int value_int = strtol(token_start, &token_end, base);
   if (token_start == token_end) {
-    return PARSE_RESULT_FAILED_TO_PARSE_INT;
+    if (token_start[0] == '-') {
+      Field_integer_set_empty(field, field_name);
+      return PARSE_RESULT_FOUND;
+    } else {
+      return PARSE_RESULT_FAILED_TO_PARSE_INT;
+    }
   }
-  Field_integer_set(field, value_int, field_name);
+  Field_integer_set_value(field, value_int, field_name);
 
   return PARSE_RESULT_FOUND;
 }

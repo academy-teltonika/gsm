@@ -1,4 +1,4 @@
-#include "formatting.h"
+#include "format_result.h"
 
 enum FormatResult check_snprinft_result(size_t buf_len, int n_written) {
   if (n_written >= buf_len) {

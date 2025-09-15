@@ -1,5 +1,6 @@
 #include "command.h"
-#include "at_commands.h"
+#include "at_command_metadata.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,24 +65,36 @@ void Field_free(struct Field *field) {
   }
 }
 
-void Field_string_set(struct Field *field, char *value, const char *name) {
+void Field_string_set_value(struct Field *field, char *value, const char *name) {
   field->is_set = true;
   field->type = FIELD_TYPE_STRING;
   field->name = name;
   field->value_string = value;
 }
 
-void Field_integer_set(struct Field *field, int value, const char *name) {
+void Field_string_set_empty(struct Field *field, const char *name) {
+  field->is_set = false;
+  field->type = FIELD_TYPE_STRING;
+  field->name = name;
+}
+
+void Field_integer_set_value(struct Field *field, int value, const char *name) {
   field->is_set = true;
   field->type = FIELD_TYPE_INTEGER;
   field->name = name;
   field->value_int = value;
 }
 
-bool Field_string_is_set(const struct Field *field) {
+void Field_integer_set_empty(struct Field *field, const char *name) {
+  field->is_set = false;
+  field->type = FIELD_TYPE_INTEGER;
+  field->name = name;
+}
+
+bool Field_string_value_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_STRING;
 }
 
-bool Field_integer_is_set(const struct Field *field) {
+bool Field_integer_value_is_set(const struct Field *field) {
   return field->is_set && field->type == FIELD_TYPE_INTEGER;
 }
