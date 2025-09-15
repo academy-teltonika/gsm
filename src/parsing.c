@@ -160,18 +160,18 @@ enum ParseResult get_string(char **line, struct Field *field,
     return PARSE_RESULT_VALUE_NOT_SET;
   }
 
+  // TODO: Very wasteful - rewrite.
   // Check for empty string.
   char *token_start = strpbrk(*line, "\"");
-  if (token_start == NULL) {
-    return PARSE_RESULT_END_OF_LINE;
-  }
-  if (token_start[1] == '\"') {
+  if (token_start != NULL) {
+    if (token_start[1] == '\"') {
 #ifdef PARSER_DEBUG
     printf("Get str token  : empty\n");
 #endif
     Field_string_set_empty(field, field_name);
     *line += 2;
     return PARSE_RESULT_FOUND;
+    }
   }
 
   token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
