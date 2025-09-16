@@ -1,6 +1,7 @@
 #include "command_execution.h"
 #include "parsing.h"
 #include "at_command_metadata.h"
+#include "utils/debug.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -77,7 +78,6 @@ enum FormatResult format_at_command(char *command_buf, size_t command_buf_len,
   return FORMAT_RESULT_OK;
 }
 
-// TODO: Improve.
 static size_t count_lines(const char *data) {
   size_t count = 0;
   while (*data) {
@@ -86,7 +86,9 @@ static size_t count_lines(const char *data) {
     }
     data++;
   }
-  return count / 2 + 1;
+  // If one or no delimiters were found, there still is one line of data.
+  // Each response is typically delimited by 2 \r\n pairs.
+  return count / 2 + count % 2;
 }
 
 enum ParseResult CommandPayload_create(struct CommandPayload *payload,
@@ -123,11 +125,11 @@ enum ParseResult parse_command(const struct CommandRequest *command,
     }
   }
 
-  printf("Line count: %i\n***\n", payload.lines.len);
+  DEBUG_LOG(0, "Line count: %i\n***", payload.lines.len);
   for (int i = 0; i < payload.lines.len; i++) {
-    printf("[%s]\n", payload.lines.arr[i]);
+    DEBUG_LOG(0, "[%s]", payload.lines.arr[i]);
   }
-  printf("***\n");
+  DEBUG_LOG(0, "***");
 
   result->cmd = command->cmd;
   result->exec_type = command->exec_type;
@@ -157,7 +159,7 @@ struct ExecutionResult serial_send_at_command(struct sp_port *port,
     return result;
   }
 
-  printf("\n***\nSending command: %s\n***\n", command_buf);
+  DEBUG_LOG(0, "***\nSending command: %s", command_buf);
   int n_written =
       sp_blocking_write(port, command_buf, command_len, 200);
   if (n_written < 0) {
@@ -196,7 +198,7 @@ serial_read_at_command(struct sp_port *port,
     execution_result.context = ParseResult_messages[parse_result];
     return execution_result;
   }
-  printf("***\nDone\n***\n\n");
+  DEBUG_LOG(0, "Done\n***\n\n\n");
 
   return execution_result;
 }

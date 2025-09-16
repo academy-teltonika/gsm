@@ -58,9 +58,7 @@ int main(int argc, char *argv[]) {
   ARGS_SET_STRING(args_qeng, cell_type, "\"servingcell\"");
   command_init(&request, &result, AT_CMD_ATpQENG, CMD_EXEC_TYPE_WRITE,
                &args_qeng);
-  printf("0\n");
   serial_execute_command(port, &request, &result);
-  printf("10\n");
   CommandResult_free(&result);
 
   command_init(&request, &result, AT_CMD_ATpQSIMSTAT, CMD_EXEC_TYPE_READ, NULL);
