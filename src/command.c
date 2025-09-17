@@ -1,5 +1,6 @@
 #include "command.h"
 #include "at_command_metadata.h"
+#include "utils/debug.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -22,6 +23,7 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
   request->format_args = NULL;
   result->response = NULL;
   result->free_response = NULL;
+  result->success = false;
 
   struct AtCmdMetadata metadata = g_at_cmd_metadata[command];
   assert(metadata.timeout > 0);
@@ -32,6 +34,7 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
   assert(command >= 0 && command < _AT_CMD_COUNT);
   request->cmd = command;
   result->cmd = command;
+  assert(exec_type >= 0 && exec_type < _CMD_EXEC_TYPE_COUNT);
   request->exec_type = exec_type;
   result->exec_type = exec_type;
   request->args = args;
@@ -44,17 +47,13 @@ void CommandResult_free(struct CommandResult *result) {
   assert(result != NULL);
   if (result->response != NULL) {
     if (result->free_response != NULL) {
-#ifdef PARSER_DEBUG
-      printf("Freeing %s response internal allocations\n",
-             g_at_cmd_metadata[result->cmd].command_string);
-#endif
+      DEBUG_LOG(LOG_LEVEL_TRACE, "Freeing %s response internal allocations\n",
+                g_at_cmd_metadata[result->cmd].command_string);
       result->free_response(result);
     }
 
-#ifdef PARSER_DEBUG
-    printf("Freeing %s response external allocation\n",
-           g_at_cmd_metadata[result->cmd].command_string);
-#endif
+    DEBUG_LOG(LOG_LEVEL_TRACE, "Freeing %s response external allocation\n",
+              g_at_cmd_metadata[result->cmd].command_string);
     free(result->response);
   }
 }

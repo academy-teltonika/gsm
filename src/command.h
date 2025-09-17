@@ -12,6 +12,7 @@ enum CmdExecType {
   CMD_EXEC_TYPE_WRITE,
   CMD_EXEC_TYPE_EXECUTE,
   CMD_EXEC_TYPE_RAW,
+  _CMD_EXEC_TYPE_COUNT,
 };
 
 struct CommandPayload {

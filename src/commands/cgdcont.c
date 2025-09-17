@@ -22,7 +22,7 @@ static enum ParseResult parse_read(const struct CommandRequest *request,
   struct AtCmdResponseCGDCONT *response = result->response;
   struct ArrayGeneric *contexts = &response->read.contexts;
 
-  if (ArrayGeneric_reserve(contexts, payload->lines.len,
+  if (ArrayGeneric_reserve(contexts, payload->lines.len - 1,
                            sizeof(struct AtCmdCGDCONTContext), free_context)) {
     return PARSE_RESULT_OUT_OF_MEMORY;
   }

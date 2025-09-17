@@ -222,7 +222,7 @@ determine_cell_type(struct AtCmdQENGNeighbourcell *neighbourcell,
   } else {
     return PARSE_RESULT_NO_MATCH;
   }
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 static enum ParseResult
@@ -231,7 +231,7 @@ parse_neighbourcells(const struct CommandRequest *request,
                      struct CommandPayload *payload) {
   struct AtCmdResponseQENG *response = result->response;
   struct ArrayGeneric *neighbourcells = &response->write.neighbourcells;
-  if (ArrayGeneric_reserve(neighbourcells, payload->lines.len,
+  if (ArrayGeneric_reserve(neighbourcells, payload->lines.len - 1,
                            sizeof(struct AtCmdQENGNeighbourcell),
                            AtCmdQENGNeighbourcell_free)) {
     return PARSE_RESULT_OUT_OF_MEMORY;

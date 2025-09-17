@@ -2,10 +2,9 @@
 
 const char *ParseResult_messages[] = {
     [PARSE_RESULT_OK] = "ok",
-    [PARSE_RESULT_FOUND] = "field found", // TODO: Remove.
     [PARSE_RESULT_FOUND_ERR] = "result was error",
-    [PARSE_RESULT_FOUND_OK] = "result value was not found",
     [PARSE_RESULT_FAILED_TO_PARSE_INT] = "failed to parse int",
+    [PARSE_RESULT_FAILED_TO_PARSE_STRING] = "failed to parse string",
     [PARSE_RESULT_END_OF_LINE] = "unexpected end of line",
     [PARSE_RESULT_VALUE_NOT_SET] = "parsing function's argument is NULL",
     [PARSE_RESULT_OUT_OF_MEMORY] = "out of memory",

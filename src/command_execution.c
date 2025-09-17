@@ -1,6 +1,9 @@
 #include "command_execution.h"
+#include "command.h"
+#include "parse_result.h"
 #include "parsing.h"
 #include "at_command_metadata.h"
+#include "utils/containers.h"
 #include "utils/debug.h"
 
 #include <assert.h>
@@ -79,16 +82,28 @@ enum FormatResult format_at_command(char *command_buf, size_t command_buf_len,
 }
 
 static size_t count_lines(const char *data) {
+  assert(data != NULL);
   size_t count = 0;
+  const char *last_delimiter = NULL;
   while (*data) {
     if (*data == '\n') {
-      count++;
+      if (last_delimiter == NULL || data - last_delimiter > 2) {
+        count++;
+      }
+      last_delimiter = data;
     }
     data++;
   }
-  // If one or no delimiters were found, there still is one line of data.
-  // Each response is typically delimited by 2 \r\n pairs.
-  return count / 2 + count % 2;
+  // We subtract 1 line because we overcount the ending delimiter.
+  // There are some responses which don't have an ending delimiter, so we must
+  // check if the ending delimiter exists instead of just always subtracting 1.
+  // "\r\n<data>\r\n<data>\r\n\0"
+  // VS
+  // "\r\n<data>\r\n<data>0"
+  if (data - last_delimiter == 1) {
+    count--;
+  }
+  return count;
 }
 
 enum ParseResult CommandPayload_create(struct CommandPayload *payload,
@@ -113,35 +128,67 @@ enum ParseResult parse_command(const struct CommandRequest *command,
                                struct CommandResult *result, char *data) {
   enum ParseResult parse_result;
   struct CommandPayload payload;
+
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Raw response:\n%s", data);
+  // DEBUG_FN(debug_print_bytes(data));
+
   if ((parse_result = CommandPayload_create(&payload, data)) !=
       PARSE_RESULT_OK) {
-    return parse_result;
+    goto failure;
   }
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Line count: %i\n***", payload.lines.len);
+  for (int i = 0; i < payload.lines.len; i++) {
+    DEBUG_LOG(LOG_LEVEL_TRACE, "[%s]", payload.lines.arr[i]);
+  }
+  DEBUG_LOG(LOG_LEVEL_TRACE, "***");
 
   if (payload.lines.len > 0) {
     parse_result = check_command_result(ArrayCharPtr_get(&payload.lines, 0));
     if (parse_result != PARSE_RESULT_NO_MATCH) {
-      goto end;
+      if (parse_result == PARSE_RESULT_OK) {
+        goto success;
+      }
+      goto failure;
     }
+  } else {
+    parse_result = PARSE_RESULT_NO_DATA;
+    goto failure;
   }
-
-  DEBUG_LOG(0, "Line count: %i\n***", payload.lines.len);
-  for (int i = 0; i < payload.lines.len; i++) {
-    DEBUG_LOG(0, "[%s]", payload.lines.arr[i]);
-  }
-  DEBUG_LOG(0, "***");
 
   result->cmd = command->cmd;
   result->exec_type = command->exec_type;
   result->args = command->args;
 
   if (command->parse_response != NULL) {
-    command->parse_response(command, result, &payload);
+    parse_result = command->parse_response(command, result, &payload);
   }
+
+  if (parse_result != PARSE_RESULT_OK) {
+    goto failure;
+  }
+
+  if (command->exec_type == CMD_EXEC_TYPE_RAW) {
+    goto success;
+  }
+  parse_result = check_command_result(
+      ArrayCharPtr_get(&payload.lines, payload.lines.len - 1));
+  if (parse_result == PARSE_RESULT_OK) {
+    goto success;
+  } else {
+    goto failure;
+  }
+
+  failure:
+  result->success = false;
+  goto end;
+
+  success:
+  result->success = true;
+  goto end;
 
   end:
   CommandPayload_free(&payload);
-  return parse_result;
+  return g_parse_result;
 }
 
 struct ExecutionResult serial_send_at_command(struct sp_port *port,
@@ -159,7 +206,7 @@ struct ExecutionResult serial_send_at_command(struct sp_port *port,
     return result;
   }
 
-  DEBUG_LOG(0, "***\nSending command: %s", command_buf);
+  DEBUG_LOG(LOG_LEVEL_INFO, "***\nSending command: %s", command_buf);
   int n_written =
       sp_blocking_write(port, command_buf, command_len, 200);
   if (n_written < 0) {
@@ -198,7 +245,7 @@ serial_read_at_command(struct sp_port *port,
     execution_result.context = ParseResult_messages[parse_result];
     return execution_result;
   }
-  DEBUG_LOG(0, "Done\n***\n\n\n");
+  DEBUG_LOG(LOG_LEVEL_INFO, "Done\n***\n\n\n");
 
   return execution_result;
 }

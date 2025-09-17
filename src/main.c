@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -31,16 +32,18 @@ int main(int argc, char *argv[]) {
   command_init(&request, &result, AT_CMD_ATpCGDCONT, CMD_EXEC_TYPE_READ,
                NULL);
   serial_execute_command(port, &request, &result);
-  CommandResult_free(&result);
   #include "commands/cgdcont.h"
-  struct AtCmdResponseCGDCONT *r = result.response;
-  struct ArrayGeneric *c = &r->read.contexts;
-  for (int i = 0; i < c->max_len; i++) {
-    struct AtCmdCGDCONTContext *co = ArrayGeneric_get(c, i);
-    if (Field_string_value_is_set(&co->APN)) {
-      printf("APN: %s\n", co->APN.value_string);
+  if (result.success) {
+    struct AtCmdResponseCGDCONT *r = result.response;
+    struct ArrayGeneric *c = &r->read.contexts;
+    for (int i = 0; i < c->max_len; i++) {
+      struct AtCmdCGDCONTContext *co = ArrayGeneric_get(c, i);
+      if (Field_string_value_is_set(&co->APN)) {
+        printf("APN: %s\n", co->APN.value_string);
+      }
     }
   }
+  CommandResult_free(&result);
 
   command_init(&request, &result, AT_CMD_ATpQINISTAT, CMD_EXEC_TYPE_EXECUTE,
                NULL);
@@ -120,16 +123,18 @@ int main(int argc, char *argv[]) {
   CommandResult_free(&result);
 
   command_init(&request, &result, AT_CMD_ATpCOPS, CMD_EXEC_TYPE_TEST, NULL);
-  request.timeout = 50000;
+  request.timeout = 40 * 1000;
   serial_execute_command(port, &request, &result);
 
 #include "commands/cops.h"
-  struct AtCmdResponseCOPS *response = result.response;
-  struct ArrayGeneric operators = response->test.operators;
-  for (int i = 0; i < operators.len; i++) {
-    struct AtCmdCOPSOperator *operator= ArrayGeneric_get(&operators, i);
-    if (Field_string_value_is_set(&operator->oper_long)) {
-      printf("Name = %s\n", operator->oper_long.value_string);
+  if (result.success) {
+    struct AtCmdResponseCOPS *response = result.response;
+    struct ArrayGeneric operators = response->test.operators;
+    for (int i = 0; i < operators.len; i++) {
+      struct AtCmdCOPSOperator *operator= ArrayGeneric_get(&operators, i);
+      if (Field_string_value_is_set(&operator->oper_long)) {
+        printf("Name = %s\n", operator->oper_long.value_string);
+      }
     }
   }
   CommandResult_free(&result);

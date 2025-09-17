@@ -62,6 +62,9 @@ enum ParseResult count_list_members_g(const char *list_end_delimiter,
 
 size_t count_tokens(const char *line);
 
+enum ParseResult check_empty_token(const char *line);
+enum ParseResult check_empty_token_g();
+
 bool ParseResult_check_required(enum ParseResult result);
 
 bool ParseResult_check_optional(enum ParseResult result);
@@ -69,7 +72,8 @@ bool ParseResult_check_optional(enum ParseResult result);
 #define REQUIRED(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (!ParseResult_check_required(g_parse_result)) {                           \
-    DEBUG_LOG(2, "Error while parsing REQUIRED field at line: %s",             \
+    DEBUG_LOG(LOG_LEVEL_ERROR,                                                 \
+              "Error while parsing REQUIRED field at line %i: %s", __LINE__,   \
               ParseResult_messages[g_parse_result]);                           \
     break;                                                                     \
   }
@@ -77,7 +81,8 @@ bool ParseResult_check_optional(enum ParseResult result);
 #define OPTIONAL(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (!ParseResult_check_optional(g_parse_result)) {                           \
-    DEBUG_LOG(2, "Error while parsing OPTIONAL field: %s",                     \
+    DEBUG_LOG(LOG_LEVEL_ERROR,                                                 \
+              "Error while parsing OPTIONAL field at line %i: %s", __LINE__,   \
               ParseResult_messages[g_parse_result]);                           \
     break;                                                                     \
   }
@@ -86,15 +91,14 @@ bool ParseResult_check_optional(enum ParseResult result);
   do {                                                                         \
     g_parse_result = parse_begin_g(line);                                      \
     if (g_parse_result != PARSE_RESULT_OK) {                                   \
-      DEBUG_LOG(2, "Error starting line parse: %s",                            \
+      DEBUG_LOG(LOG_LEVEL_WARNING, "Warning starting line parse: %s",                          \
                 ParseResult_messages[g_parse_result]);                         \
-      break;                                                                   \
     }
 
 #define FINISH_LINE_PARSE()                                                    \
   g_parse_result = parse_finish_g();                                           \
   if (g_parse_result != PARSE_RESULT_OK) {                                     \
-    DEBUG_LOG(1, "Warning finishing line parse: %s\n",                         \
+    DEBUG_LOG(LOG_LEVEL_WARNING, "Warning finishing line parse: %s\n",         \
               ParseResult_messages[g_parse_result]);                           \
   }                                                                            \
   }                                                                            \

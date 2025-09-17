@@ -18,7 +18,7 @@ enum ParseResult g_parse_result;
 enum ParseResult parse_begin_g(char *line) {
   enum ParseResult ret = PARSE_RESULT_OK;
 
-  DEBUG_LOG(0, "Parse start line: [%s]", g_parser_state);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Parse start line: [%s]", g_parser_state);
   if (g_parser_state != NULL) {
     ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE;
   }
@@ -30,7 +30,7 @@ enum ParseResult parse_begin_g(char *line) {
 enum ParseResult parse_finish_g() {
   enum ParseResult ret = PARSE_RESULT_OK;
 
-  DEBUG_LOG(0, "Parse end line: [%s]", g_parser_state);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Parse end line: [%s]", g_parser_state);
   if (g_parser_state != NULL) {
     ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE;
   }
@@ -52,9 +52,9 @@ enum ParseResult get_list_member(char **line, char **member_token) {
   if (*member_token == NULL) {
     return PARSE_RESULT_MALFORMED_LIST;  
   }
-  DEBUG_LOG(0, "Get list member token: [%s]", *member_token);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Get list member token: [%s]", *member_token);
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult get_list_member_g(char **member_token) {
@@ -66,11 +66,11 @@ enum ParseResult check_list_end(const char *line, const char *delimiter) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
   if (g_parser_state == NULL) {
-    return PARSE_RESULT_FOUND;
+    return PARSE_RESULT_OK;
   }
   bool found = strncmp(line, delimiter, strlen(delimiter)) == 0;
   if (found) {
-    return PARSE_RESULT_FOUND;
+    return PARSE_RESULT_OK;
   } else {
     return PARSE_RESULT_NO_MATCH;
   }
@@ -95,7 +95,7 @@ enum ParseResult check_string(char **line, const char *str, const char *delimite
     return PARSE_RESULT_NO_MATCH;
   };
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult check_string_g(const char *str, const char *delimiters) {
@@ -103,12 +103,12 @@ enum ParseResult check_string_g(const char *str, const char *delimiters) {
 }
 
 enum ParseResult check_command_result(const char *line) {
-  DEBUG_LOG(0, "Check result str: [%.10s...] (len=%i)", line, strlen(line));
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Check result str: [%.10s...] (len=%i)", line, strlen(line));
   if (line == NULL) {
     return PARSE_RESULT_VALUE_NOT_SET;
   }
   if (strncmp(line, "OK", PARSING_MAX_FIELD_LEN) == 0) {
-    return PARSE_RESULT_FOUND_OK;
+    return PARSE_RESULT_OK;
   } else if (strncmp(line, "ERROR", PARSING_MAX_FIELD_LEN) == 0) {
     return PARSE_RESULT_FOUND_ERR;
   } else {
@@ -127,15 +127,16 @@ enum ParseResult check_header(char **line, const char *header) {
     return PARSE_RESULT_END_OF_LINE;
   }
 
-  DEBUG_LOG(0,
-            "Check header token: [%s] (len=%i) |> Comparing against: [%s] "
+  DEBUG_LOG(LOG_LEVEL_TRACE,
+            "Check header token: [%s] (len=%i)\nComparing against: [%s] "
             "(len=%i)",
             token_start, strlen(token_start), header, strlen(header));
   if (strncmp(header, token_start, PARSING_MAX_FIELD_LEN) != 0) {
     return PARSE_RESULT_NO_MATCH;
-    };
-    g_parser_state = g_parser_state + 1;
-    return PARSE_RESULT_FOUND;
+  };
+
+  *line = *line + 1;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult check_header_g(const char *header) {
@@ -149,20 +150,26 @@ enum ParseResult get_string(char **line, struct Field *field,
     return PARSE_RESULT_VALUE_NOT_SET;
   }
 
+  if (*line == NULL) {
+    return PARSE_RESULT_END_OF_LINE;
+  }
+
   // TODO: Very wasteful - rewrite.
   // Check for empty string.
+  // Example: [+CNUM: ,"",255]
   char *token_start = strpbrk(*line, "\"");
   if (token_start != NULL) {
     if (token_start[1] == '\"') {
-      DEBUG_LOG(0, "Get str token: empty");
+      DEBUG_LOG(LOG_LEVEL_TRACE, "Get str token: [\"\"]");
       Field_string_set_empty(field, field_name);
-      *line += 2;
-      return PARSE_RESULT_FOUND;
+      size_t span_until_empty_token = token_start - *line;
+      *line += span_until_empty_token + 2;
+      return PARSE_RESULT_OK;
     }
   }
 
   token_start = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
-  DEBUG_LOG(0, "Get str token: [%s]", token_start);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Get str token: [%s]", token_start);
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
@@ -179,7 +186,7 @@ enum ParseResult get_string(char **line, struct Field *field,
   strcpy(value_string, token_start);
   Field_string_set_value(field, value_string, field_name);
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult get_string_g(struct Field *field, const char *field_name) {
@@ -195,20 +202,20 @@ enum ParseResult get_int_base(char **line, struct Field *field,
   if (token_start == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
-  DEBUG_LOG(0, "Get int token: [%s]", token_start);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Get int token: [%s]", token_start);
   char *token_end;
   int value_int = strtol(token_start, &token_end, base);
   if (token_start == token_end) {
     if (token_start[0] == '-') {
       Field_integer_set_empty(field, field_name);
-      return PARSE_RESULT_FOUND;
+      return PARSE_RESULT_OK;
     } else {
       return PARSE_RESULT_FAILED_TO_PARSE_INT;
     }
   }
   Field_integer_set_value(field, value_int, field_name);
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult get_int_base_g(struct Field *field, const char *field_name, int base) {
@@ -233,12 +240,12 @@ enum ParseResult get_int_hex(char **line, struct Field *value, const char *field
 
 enum ParseResult skip_string(char **line) {
   char *token = strtok_r(NULL, STRING_TOKEN_DELIMITERS, line);
-  DEBUG_LOG(0, "Skip str token : [%s]", token);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Skip str token : [%s]", token);
   if (token == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult skip_string_g() {
@@ -247,12 +254,12 @@ enum ParseResult skip_string_g() {
 
 enum ParseResult skip_int(char **line) {
   char *token = strtok_r(NULL, INT_TOKEN_DELIMITERS, line);
-  DEBUG_LOG(0, "Skip int token : [%s]", token);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Skip int token : [%s]", token);
   if (token == NULL) {
     return PARSE_RESULT_END_OF_LINE;
   }
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult skip_int_g(char **line) {
@@ -298,36 +305,50 @@ enum ParseResult count_list_members(const char *line,
     }
   }
 
-  DEBUG_LOG(0, "Count list members: [%u]", *count);
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Count list members: [%u]", *count);
 
-  return PARSE_RESULT_FOUND;
+  return PARSE_RESULT_OK;
 }
 
 enum ParseResult count_list_members_g(const char *list_end_delimiter,
                                       size_t *count) {
   return (count_list_members(g_parser_state, list_end_delimiter, count));
 }
-
   size_t count_tokens(const char *line) {
     size_t token_count = 0;
 
     char *token_start;
     while (true) {
-      token_start = strpbrk(line, TOKEN_COUNTING_DELIMITERS);
+      token_start = strpbrk(line, ":,\r\n");
       if (token_start == NULL) {
         break;
       }
       token_count++;
     }
-    DEBUG_LOG(0, "Token count : [%i]", token_count);
+    DEBUG_LOG(LOG_LEVEL_TRACE, "Token count : [%i]", token_count);
 
     return token_count;
+}
+
+// Hack.
+enum ParseResult check_empty_token(const char *line) {
+  assert(line != NULL);
+
+  DEBUG_LOG(LOG_LEVEL_TRACE, "Check empty token: [%c]", line[0]);
+  if (line[0] == ',') {
+    return PARSE_RESULT_OK;
+  }
+
+  return PARSE_RESULT_NO_MATCH;
+}
+
+enum ParseResult check_empty_token_g() {
+  return check_empty_token(g_parser_state);
 }
 
 bool ParseResult_check_required(enum ParseResult result) {
   switch (result) {
   case PARSE_RESULT_OK:
-  case PARSE_RESULT_FOUND:
     return true;
   default:
     return false;
@@ -337,7 +358,6 @@ bool ParseResult_check_required(enum ParseResult result) {
 bool ParseResult_check_optional(enum ParseResult result) {
   switch (result) {
   case PARSE_RESULT_OK:
-  case PARSE_RESULT_FOUND:
   case PARSE_RESULT_NO_MATCH:
   case PARSE_RESULT_END_OF_LINE:
     return true;
