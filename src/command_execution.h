@@ -1,9 +1,12 @@
 #pragma once
 
-#include "serial.h"
 #include "command.h"
+#include "serial.h"
 
-enum ExecutionResultType {
+extern const char* ExecutionResultType_messages[];
+
+enum ExecutionResultType
+{
   EXECUTION_RESULT_OK,
   EXECUTION_RESULT_ERR_PARSE,
   EXECUTION_RESULT_ERR_FORMAT,
@@ -11,11 +14,13 @@ enum ExecutionResultType {
   EXECUTION_RESULT_ERR_DATA,
 };
 
-struct ExecutionResult {
+struct ExecutionResult
+{
   enum ExecutionResultType type;
-  const char *context;
+  const char* context;
 };
 
-struct ExecutionResult serial_execute_command(struct sp_port *port,
-                                              struct CommandRequest *command,
-                                              struct CommandResult *result);
+struct ExecutionResult
+serial_execute_command(struct sp_port* port,
+                       struct CommandRequest* command,
+                       struct CommandResult* result);

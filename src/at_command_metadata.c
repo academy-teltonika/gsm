@@ -1,25 +1,33 @@
 #include "at_command_metadata.h"
-#include "commands/qeng.h"
-#include "commands/qnwinfo.h"
+#include "commands/cgdcont.h"
+#include "commands/cmgf.h"
+#include "commands/cmgs.h"
+#include "commands/cnum.h"
 #include "commands/cops.h"
 #include "commands/cpbs.h"
-#include "commands/cmgs.h"
+#include "commands/cpbr.h"
 #include "commands/csms.h"
-#include "commands/cmgf.h"
-#include "commands/cnum.h"
-#include "commands/qsimstat.h"
+#include "commands/qeng.h"
 #include "commands/qinistat.h"
-#include "commands/cgdcont.h"
+#include "commands/qnwinfo.h"
+#include "commands/qsimstat.h"
 
 const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     // General
     [AT_CMD_AT] =
         {
             .command_string = "AT",
+            .timeout = 300,
         },
     [AT_CMD_ATI] =
         {
             .command_string = "ATI",
+            .timeout = 300,
+        },
+    [AT_CMD_ATE] =
+        {
+            .command_string = "ATE",
+            .timeout = 300,
         },
 
     // SIM
@@ -41,7 +49,7 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
         {
             .command_string = "AT+COPS",
             .parse_response = parse_at_cmd_cops,
-            .timeout = 1000 // Actually 15000
+            .timeout = 180 * 1000
         },
     [AT_CMD_ATpQNWINFO] =
         {
@@ -54,7 +62,7 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
             .command_string = "AT+QENG",
             .parse_response = parse_at_cmd_qeng,
             .format_args = format_args_at_cmd_qeng,
-            .timeout = 1000 // Actually - varies
+            .timeout = 5000 // Actually - varies
         },
 
     // Phonebook
@@ -74,6 +82,9 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     [AT_CMD_ATpCPBR] =
         {
             .command_string = "AT+CPBR",
+            .parse_response = parse_at_cmd_cpbr,
+            .format_args = format_args_at_cmd_cpbr,
+            .timeout = 5000,
         },
     [AT_CMD_ATpCPBW] =
         {
@@ -100,7 +111,7 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
             .command_string = "AT+CMGS",
             .parse_response = parse_at_cmd_cmgs,
             .format_args = format_args_at_cmd_cmgs,
-            .timeout = 2000, // Actually 120000
+            .timeout = 120 * 1000,
         },
 
     // Packet

@@ -43,12 +43,20 @@ cmake --build build/
 - [x] Read current operator.
 - [x] Read all available operators.
 - [x] Send SMS messages.
+- [ ] Pretty print results.
+- [ ] Return APN via cli.
 - [ ] Implement a command queue.
+- [x] Support Quectel RG50x.
+
 
 ### TODO:
+- [x] Improve command error handling.
+- [x] Fix CNUM on RG50x.
+- [ ] Parse all fields of GCDCONT on RG50x.
+- [ ] Account for +CME ERRORS.
+- [x] Fix COPS on RG50x.
 - [x] Handle parsing of optional fields.
 - [x] Handle parsing of list type fields.
-- [ ] Command variant handling for different modems.
 - [ ] Improve command error handling.
 - [ ] Fix at least 1 memory bug :P
 - [ ] Improve parser debugging capabilities.

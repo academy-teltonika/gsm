@@ -2,7 +2,8 @@
 
 #include <stddef.h>
 
-enum FormatResult {
+enum FormatResult
+{
   FORMAT_RESULT_OK,
   FORMAT_RESULT_REQUIRED_ARGS_NOT_SET,
   FORMAT_RESULT_BUFFER_TOO_SMALL,
@@ -10,6 +11,7 @@ enum FormatResult {
   _FORMAT_RESULT_COUNT,
 };
 
-enum FormatResult check_snprinft_result(size_t buf_len, int n_written);
+enum FormatResult
+check_snprinft_result(size_t buf_len, int n_written);
 
-extern const char *g_FormatResult_messages[_FORMAT_RESULT_COUNT];
+extern const char* g_FormatResult_messages[_FORMAT_RESULT_COUNT];

@@ -3,11 +3,13 @@
 #include "command.h"
 #include "utils/containers.h"
 
-struct AtCmdArgsCGDCONT {
+struct AtCmdArgsCGDCONT
+{
   // TODO: unimplemented.
 };
 
-struct AtCmdCGDCONTContext {
+struct AtCmdCGDCONTContext
+{
   struct Field cid;
   struct Field PDP_type;
   struct Field APN;
@@ -18,23 +20,30 @@ struct AtCmdCGDCONTContext {
   struct Field request_type;
 };
 
-struct AtCmdResponseCGDCONT {
-  union {
-    struct {
+struct AtCmdResponseCGDCONT
+{
+  union
+  {
+    struct
+    {
       // TODO.
     } test;
-    struct {
+    struct
+    {
       struct ArrayGeneric contexts;
     } read;
-    struct {
+    struct
+    {
       // TODO: unimplemented.
     } write;
   };
 };
 
-enum ParseResult parse_at_cmd_cgdcont(const struct CommandRequest *command,
-                                      struct CommandResult *result,
-                                      struct CommandPayload *payload);
+enum ParseResult
+parse_at_cmd_cgdcont(const struct CommandRequest* command,
+                     struct CommandResult* result,
+                     struct CommandPayload* payload);
 enum FormatResult
-format_args_at_cmd_cgdcont(const struct CommandRequest *request, char *buf,
+format_args_at_cmd_cgdcont(const struct CommandRequest* request,
+                           char* buf,
                            size_t buf_len);

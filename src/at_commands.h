@@ -1,6 +1,7 @@
 #pragma once
 
-enum AtCmd {
+enum AtCmd
+{
   // General
   AT_CMD_AT,
   AT_CMD_ATI,
@@ -31,4 +32,3 @@ enum AtCmd {
 
   _AT_CMD_COUNT,
 };
-
