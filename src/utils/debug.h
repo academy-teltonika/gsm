@@ -2,7 +2,8 @@
 
 #include <stdio.h>
 
-enum LogLevel {
+enum LogLevel
+{
   LOG_LEVEL_TRACE,
   LOG_LEVEL_DEBUG,
   LOG_LEVEL_INFO,
@@ -10,9 +11,11 @@ enum LogLevel {
   LOG_LEVEL_ERROR,
 };
 
-void debug_print_bytes(const char *str);
+void
+debug_print_bytes(const char* str);
 
-void debug_log_set_color(enum LogLevel level);
+void
+debug_log_set_color(enum LogLevel level);
 
 #ifdef PARSER_DEBUG
 #define DEBUG_LOG(level, fmt, ...)                                             \

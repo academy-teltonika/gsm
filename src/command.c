@@ -6,21 +6,31 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-int CommandPayload_reserve(struct CommandPayload *payload, size_t max_lines) {
+int
+CommandPayload_reserve(struct CommandPayload* payload, size_t max_lines)
+{
   if (ArrayCharPtr_reserve(&payload->lines, max_lines)) {
     return 1;
   }
   return 0;
 }
 
-void CommandPayload_free(struct CommandPayload *payload) {
+void
+CommandPayload_free(struct CommandPayload* payload)
+{
   ArrayCharPtr_free(&payload->lines);
 }
 
-int command_init(struct CommandRequest *request, struct CommandResult *result,
-                 enum AtCmd command, enum CmdExecType exec_type, void *args) {
+int
+command_init(struct CommandRequest* request,
+             struct CommandResult* result,
+             enum AtCmd command,
+             enum CmdExecType exec_type,
+             void* args)
+{
   request->parse_response = NULL;
   request->format_args = NULL;
+  request->skip_command_result_check = false;
   result->response = NULL;
   result->free_response = NULL;
   result->success = false;
@@ -43,57 +53,75 @@ int command_init(struct CommandRequest *request, struct CommandResult *result,
   return 0;
 }
 
-void CommandResult_free(struct CommandResult *result) {
+void
+CommandResult_free(struct CommandResult* result)
+{
   assert(result != NULL);
   if (result->response != NULL) {
     if (result->free_response != NULL) {
-      DEBUG_LOG(LOG_LEVEL_TRACE, "Freeing %s response internal allocations\n",
+      DEBUG_LOG(LOG_LEVEL_TRACE,
+                "Freeing %s response internal allocations",
                 g_at_cmd_metadata[result->cmd].command_string);
       result->free_response(result);
     }
 
-    DEBUG_LOG(LOG_LEVEL_TRACE, "Freeing %s response external allocation\n",
+    DEBUG_LOG(LOG_LEVEL_TRACE,
+              "Freeing %s response external allocation",
               g_at_cmd_metadata[result->cmd].command_string);
     free(result->response);
   }
 }
 
-void Field_free(struct Field *field) {
+void
+Field_free(struct Field* field)
+{
   if (field->type == FIELD_TYPE_STRING && field->value_string != NULL) {
     free(field->value_string);
   }
 }
 
-void Field_string_set_value(struct Field *field, char *value, const char *name) {
+void
+Field_string_set_value(struct Field* field, char* value, const char* name)
+{
   field->is_set = true;
   field->type = FIELD_TYPE_STRING;
   field->name = name;
   field->value_string = value;
 }
 
-void Field_string_set_empty(struct Field *field, const char *name) {
+void
+Field_string_set_empty(struct Field* field, const char* name)
+{
   field->is_set = false;
   field->type = FIELD_TYPE_STRING;
   field->name = name;
 }
 
-void Field_integer_set_value(struct Field *field, int value, const char *name) {
+void
+Field_integer_set_value(struct Field* field, int value, const char* name)
+{
   field->is_set = true;
   field->type = FIELD_TYPE_INTEGER;
   field->name = name;
   field->value_int = value;
 }
 
-void Field_integer_set_empty(struct Field *field, const char *name) {
+void
+Field_integer_set_empty(struct Field* field, const char* name)
+{
   field->is_set = false;
   field->type = FIELD_TYPE_INTEGER;
   field->name = name;
 }
 
-bool Field_string_value_is_set(const struct Field *field) {
+bool
+Field_string_value_is_set(const struct Field* field)
+{
   return field->is_set && field->type == FIELD_TYPE_STRING;
 }
 
-bool Field_integer_value_is_set(const struct Field *field) {
+bool
+Field_integer_value_is_set(const struct Field* field)
+{
   return field->is_set && field->type == FIELD_TYPE_INTEGER;
 }

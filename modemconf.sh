@@ -11,6 +11,3 @@ case $1 in
   echo "Invalid."
 ;;
 esac
-
-echo ATE0 > /dev/ttyUSB3
-cat /dev/ttyUSB3 > /dev/null
