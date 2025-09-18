@@ -5,12 +5,14 @@
 #include <string.h>
 
 void
-debug_print_bytes(const char* str)
+debug_print_bytes(enum LogLevel level, const char* str, size_t limit)
 {
   assert(str != NULL);
 
-  printf("Bytes:\n");
-  for (int i = 0; *str; str++, i++) {
+  DEBUG_LOG(level, "Bytes:");
+  bool is_end = false;
+  int i = 0;
+  while (true) {
     char char_code[10] = {};
     switch (*str) {
       case '\n':
@@ -19,6 +21,10 @@ debug_print_bytes(const char* str)
       case '\r':
         strcpy(char_code, "<CR>");
         break;
+      case '\0':
+        strcpy(char_code, "<\\0>");
+        is_end = true;
+        break;
       case ' ':
         strcpy(char_code, "<SPACE>");
         break;
@@ -26,7 +32,15 @@ debug_print_bytes(const char* str)
         char_code[0] = *str;
         break;
     }
-    printf("%.3i - Num: %.3i - Char: [%s]\n", i, *str, char_code);
+
+    DEBUG_LOG(level, "%.3i - Num: %.3i - Char: [%s]", i, *str, char_code);
+
+    i++;
+    str++;
+
+    if (is_end || i - limit == 0) {
+      break;
+    }
   }
 }
 

@@ -12,7 +12,7 @@ enum LogLevel
 };
 
 void
-debug_print_bytes(const char* str);
+debug_print_bytes(enum LogLevel level, const char* str, size_t limit);
 
 void
 debug_log_set_color(enum LogLevel level);

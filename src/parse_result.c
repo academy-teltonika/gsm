@@ -11,11 +11,11 @@ const char* ParseResult_messages[] = {
   [PARSE_RESULT_FIELD_TOO_LONG] = "Field too long",
   [PARSE_RESULT_NO_DATA] = "Received lines contain no valid data",
   [PARSE_RESULT_COMMAND_RESULT_NOT_FOUND] = "Command result was not found",
-  [PARSE_RESULT_INCORRECT_HEADER] = "Received command header does not match expected header",
+  [PARSE_RESULT_INCORRECT_HEADER] =
+    "Received command header does not match expected header",
   [PARSE_RESULT_TOO_MANY_LINES] = "Too many lines to parse",
   [PARSE_RESULT_LINE_NOT_EMPTY_AT_START_OF_PARSE] =
-    "Line was not empty at start of parsing - "
-    "parsing of previous line was not finished",
+    "Parsing of previous line was not finished",
   [PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE] =
     "Line was not empty at end of parsing - "
     "not all fields accounted for",

@@ -63,13 +63,20 @@ CommandResult_free(struct CommandResult* result)
                 "Freeing %s response internal allocations",
                 g_at_cmd_metadata[result->cmd].command_string);
       result->free_response(result);
+      result->free_response = NULL;
     }
 
     DEBUG_LOG(LOG_LEVEL_TRACE,
               "Freeing %s response external allocation",
               g_at_cmd_metadata[result->cmd].command_string);
     free(result->response);
+    result->response = NULL;
   }
+
+  result->args = NULL;
+  result->cmd = 0;
+  result->exec_type = 0;
+  result->success = 0;
 }
 
 void

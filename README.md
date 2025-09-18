@@ -46,14 +46,15 @@ cmake --build build/
 - [ ] Pretty print results.
 - [ ] Return APN via cli.
 - [ ] Implement a command queue.
-- [ ] Support Quectel RG50x.
+- [x] Support Quectel RG50x.
 
 
 ### TODO:
 - [x] Improve command error handling.
 - [x] Fix CNUM on RG50x.
-- [ ] Fix GCDCONT on RG50x.
-- [ ] Fix COPS on RG50x.
+- [ ] Parse all fields of GCDCONT on RG50x.
+- [ ] Account for +CME ERRORS.
+- [x] Fix COPS on RG50x.
 - [x] Handle parsing of optional fields.
 - [x] Handle parsing of list type fields.
 - [ ] Improve command error handling.

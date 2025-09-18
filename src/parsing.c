@@ -34,9 +34,13 @@ parse_finish_g()
 {
   enum ParseResult ret = PARSE_RESULT_OK;
 
-  DEBUG_LOG(LOG_LEVEL_TRACE, "Parse end line: [%s]", g_parser_state);
   if (g_parser_state != NULL) {
-    ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE;
+    if (g_parser_state[0] != '\0') {
+      DEBUG_LOG(LOG_LEVEL_WARNING, "Parse end line: [%s]", g_parser_state);
+      ret = PARSE_RESULT_LINE_NOT_EMPTY_AT_END_OF_PARSE;
+    }
+  } else {
+    DEBUG_LOG(LOG_LEVEL_TRACE, "Parse end line: [%s]", g_parser_state);
   }
   g_parser_state = NULL;
 
@@ -100,7 +104,7 @@ check_string(char** line, const char* str, const char* delimiters)
   }
   char* token_start = strtok_r(NULL, delimiters, line);
   DEBUG_LOG(
-    0,
+    LOG_LEVEL_TRACE,
     "Check string token: [%s] (len=%i)\nComparing against: [%s] (len=%i)",
     token_start,
     strlen(token_start),

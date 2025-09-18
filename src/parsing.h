@@ -94,20 +94,14 @@ ParseResult_check_optional(enum ParseResult result);
 #define REQUIRED(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (!ParseResult_check_required(g_parse_result)) {                           \
-    DEBUG_LOG(LOG_LEVEL_ERROR,                                                 \
-              "Error while parsing REQUIRED field at line %i: %s",             \
-              __LINE__,                                                        \
-              ParseResult_messages[g_parse_result]);                           \
+    DEBUG_LOG(LOG_LEVEL_ERROR, "Error at line %i.", __LINE__);                 \
     break;                                                                     \
   }
 
 #define OPTIONAL(parse_fn)                                                     \
   g_parse_result = parse_fn;                                                   \
   if (!ParseResult_check_optional(g_parse_result)) {                           \
-    DEBUG_LOG(LOG_LEVEL_ERROR,                                                 \
-              "Error while parsing OPTIONAL field at line %i: %s",             \
-              __LINE__,                                                        \
-              ParseResult_messages[g_parse_result]);                           \
+    DEBUG_LOG(LOG_LEVEL_ERROR, "Error at line %i.", __LINE__);                 \
     break;                                                                     \
   }
 
@@ -126,6 +120,7 @@ ParseResult_check_optional(enum ParseResult result);
     DEBUG_LOG(LOG_LEVEL_WARNING,                                               \
               "Warning finishing line parse: %s\n",                            \
               ParseResult_messages[g_parse_result]);                           \
+    g_parse_result = PARSE_RESULT_OK;                                          \
   }                                                                            \
   }                                                                            \
   while (0)

@@ -5,6 +5,7 @@
 #include "commands/cnum.h"
 #include "commands/cops.h"
 #include "commands/cpbs.h"
+#include "commands/cpbr.h"
 #include "commands/csms.h"
 #include "commands/qeng.h"
 #include "commands/qinistat.h"
@@ -81,6 +82,9 @@ const struct AtCmdMetadata g_at_cmd_metadata[_AT_CMD_COUNT] = {
     [AT_CMD_ATpCPBR] =
         {
             .command_string = "AT+CPBR",
+            .parse_response = parse_at_cmd_cpbr,
+            .format_args = format_args_at_cmd_cpbr,
+            .timeout = 5000,
         },
     [AT_CMD_ATpCPBW] =
         {
